@@ -1,6 +1,6 @@
 # Hourly data
 
-2 January 2020 to 31 December 2024 in 60-minute slots. `time` is the start of the slot, in UTC.
+2 January 2020 to 29 November 2026 in 60-minute slots. `time` is the start of the slot, in UTC.
 
 | File | Content |
 |---|---|
@@ -12,7 +12,7 @@
 | `household_pv/pv_LSTM_FORECAST_1h.csv` | PV forecast of the LSTM |
 | `household_pv/pv_RF_FORECAST_1h.csv` | PV forecast of the random forest |
 
-The PV forecast files cover 1 November 2022 to 31 December 2024. `pv_cams` and `prediction` are in Wh per slot. `pv_cams` is the PV generation calculated by our pipeline, not a measurement. They are made and compared in [`reproduce/forecasters`](../../../reproduce/forecasters/README.md).
+The PV forecast files cover 1 November 2022 to 29 November 2026. `pv_cams` and `prediction` are in Wh per slot. `pv_cams` is the PV generation calculated by CAMS2PV, not a measurement. They are made and compared in [`reproduce/forecasters`](../../../reproduce/forecasters/README.md).
 
 ## `hourly_data.csv`
 

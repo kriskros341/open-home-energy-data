@@ -34,7 +34,8 @@ PVGIS_DB = "SARAH-3"
 PVGIS_MODULE = "cSi:Free standing"
 PVGIS_YEARS = range(2014, 2026)  # all the years of PVGIS 6
 PUBLISHED_YEARS = range(int(START[:4]), int(END[:4]) + 1)
-CAMS_YEARS = PUBLISHED_YEARS  # PVGIS_YEARS adds seven years for the long comparison in `analysis`
+COMPARISON_YEARS = range(PVGIS_YEARS[0], PUBLISHED_YEARS[-1] + 1)
+CAMS_YEARS = PUBLISHED_YEARS  # COMPARISON_YEARS adds 2014-2019 for the long comparison in `analysis`
 
 PUBLISHED_Q15 = DATASET / "data/gliwice/quarterly/household_pv/pv_cams_q15.csv"
 PUBLISHED_HOURLY = DATASET / "data/gliwice/hourly/hourly_data.csv"

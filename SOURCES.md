@@ -26,7 +26,7 @@ SMARD says that it is examining the licence of wholesale prices. The licence abo
 
 ## References
 
-Works marked "via Kenny and Fiedler" are cited through their paper, whose model chain ours follows.
+Works marked "via Kenny and Fiedler" are cited through their paper, whose model chain CAMS2PV follows.
 
 ### Data
 
@@ -46,7 +46,7 @@ Works marked "via Kenny and Fiedler" are cited through their paper, whose model 
 
 ### PV model
 
-[8] D. Kenny, S. Fiedler, *Which gridded irradiance data is best for modelling photovoltaic power production in Germany?*, Solar Energy 232 (2022) 444-458, [doi:10.1016/j.solener.2021.12.044](https://doi.org/10.1016/j.solener.2021.12.044). *The model chain that ours follows.*
+[8] D. Kenny, S. Fiedler, *Which gridded irradiance data is best for modelling photovoltaic power production in Germany?*, Solar Energy 232 (2022) 444-458, [doi:10.1016/j.solener.2021.12.044](https://doi.org/10.1016/j.solener.2021.12.044). *The model chain that CAMS2PV follows.*
 
 [9] C. Frank, S. Fiedler, S. Crewell, *Balancing potential of natural variability and extremes in photovoltaic and wind energy production for European countries*, Renewable Energy 163 (2021) 674-684, [doi:10.1016/j.renene.2020.07.103](https://doi.org/10.1016/j.renene.2020.07.103), via Kenny and Fiedler [8]. *The chain of models.*
 

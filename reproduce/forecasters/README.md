@@ -16,7 +16,7 @@ The three trained forecasters get the same ten inputs for each slot.
 - PV generation one and two days earlier
 - day-ahead forecast of temperature, cloud cover, shortwave and diffuse radiation, for the slot and for the slot before
 
-They learn from 4 January 2020 to 31 October 2022 and forecast 1 November 2022 to 31 December 2024 without learning again. At night the forecast is zero. The networks train for 40 epochs with Adam [[5]](#references), and the seed is 0.
+They learn from 4 January 2020 to 31 October 2022 and forecast 1 November 2022 to 29 November 2026 without learning again. At night the forecast is zero. The networks train for 40 epochs with Adam [[5]](#references), and the seed is 0.
 
 In 15-minute slots the hourly weather forecast is interpolated.
 
@@ -26,14 +26,14 @@ Errors in daylight, in Wh per slot for 1 kWp. Until 6 March 2024 the weather for
 
 | Slots | Forecaster | MAE | RMSE | Bias | RMSE, real weather forecasts |
 |---|---|---|---|---|---|
-| hourly | rTPNN | 93.1 | 130.4 | -0.8 | 123.8 |
-| | LSTM | 92.3 | 130.6 | -7.2 | 124.8 |
-| | RF | 87.0 | 128.9 | 6.0 | 123.4 |
-| | 1day-offset | 140.6 | 219.6 | 0.0 | 214.7 |
-| 15-minute | rTPNN | 23.0 | 32.7 | 0.1 | 31.1 |
-| | LSTM | 22.3 | 32.6 | 0.1 | 31.2 |
-| | RF | 22.2 | 33.2 | 0.6 | 31.6 |
-| | 1day-offset | 35.0 | 54.9 | 0.0 | 53.7 |
+| hourly | rTPNN | 91.4 | 127.7 | 3.9 | 124.5 |
+| | LSTM | 90.4 | 127.8 | -3.6 | 124.8 |
+| | RF | 84.3 | 125.7 | 10.1 | 122.6 |
+| | 1day-offset | 138.1 | 218.0 | 0.0 | 215.8 |
+| 15-minute | rTPNN | 22.5 | 31.9 | 1.2 | 31.0 |
+| | LSTM | 21.8 | 31.6 | 1.2 | 30.8 |
+| | RF | 21.5 | 32.2 | 1.6 | 31.3 |
+| | 1day-offset | 34.4 | 54.4 | 0.0 | 53.8 |
 
 The trained forecasters are about equal, and all of them are about 40 % better than repeating the day before. One seed was used, so small differences between them mean little.
 
@@ -43,8 +43,8 @@ PV generation is never negative, and the LSTM saw no negative value in training.
 
 | Slots | Negative forecasts | Share of daylight slots | Lowest | Real generation in these slots, mean |
 |---|---|---|---|---|
-| hourly | 341 | 3.6 % | -38.0 Wh | 4.1 Wh |
-| 15-minute | 2413 | 6.4 % | -7.8 Wh | 1.1 Wh |
+| hourly | 641 | 3.5 % | -38.7 Wh | 3.8 Wh |
+| 15-minute | 4439 | 6.1 % | -7.8 Wh | 1.0 Wh |
 
 The last layer of the LSTM is linear, so nothing stops it from going below zero. The rTPNN ends with a sigmoid, which stays between 0 and 1, and the random forest averages values it has seen. Neither of them can return a negative number.
 

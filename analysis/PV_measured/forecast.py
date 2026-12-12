@@ -1,6 +1,6 @@
 """
 Every forecaster of `reproduce/forecasters` trained on the measured PV of Utrecht and, with the same
-inputs and slots, on the PV of our pipeline. The errors go to `errors.csv`.
+inputs and slots, on the PV of CAMS2PV. The errors go to `errors.csv`.
 
 Run it with the environment of the forecasters. A system and resolution is kept while it
 is newer than its data and the code of the forecasters.
@@ -102,7 +102,7 @@ def run(system: str, resolution: str) -> None:
 def errors(systems: pd.Series) -> pd.DataFrame:
     """
     Daylight slots. "trained on" and "compared with" are the same, except for the forecasters trained
-    on our PV and used for the real panels.
+    on CAMS2PV and used for the real panels.
     """
     rows = []
     for system, resolution in product(systems, SLOTS):

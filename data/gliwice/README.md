@@ -1,4 +1,4 @@
-# Gliwice, Poland, 2020-2024
+# Gliwice, Poland, 2020-2026
 
 | Path | Content |
 |---|---|
