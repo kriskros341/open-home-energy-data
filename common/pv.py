@@ -32,8 +32,8 @@ PVGIS_URL = "https://photovoltaic-geographic-information-system.ec.europa.eu/api
 PVGIS_DB = "SARAH-3"
 PVGIS_MODULE = "cSi:Free standing"
 PVGIS_YEARS = range(2014, 2026)  # all the years of PVGIS 6
-CAMS_YEARS = PVGIS_YEARS  # 2025 is not published, it is only compared with PVGIS
 PUBLISHED_YEARS = range(2020, 2025)
+CAMS_YEARS = PUBLISHED_YEARS  # PVGIS_YEARS adds seven years for the long comparison in `analysis`
 
 PUBLISHED_Q15 = DATASET / "data/quarterly/household_pv/pv_cams_q15.csv"
 PUBLISHED_HOURLY = DATASET / "data/hourly/hourly_data.csv"

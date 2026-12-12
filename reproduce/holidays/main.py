@@ -2,7 +2,7 @@
 import datetime
 import pandas as pd
 
-# create me a list of polish holidays from 2020 to 2025, with both english and polish names
+# User prompt: create me a list of polish holidays from 2020 to 2025, with both english and polish names
 holidays = {
     datetime.date(2020, 1, 1): ("New Year's Day", "Nowy Rok"),
     datetime.date(2020, 1, 6): ("Epiphany", "Trzech Króli"),

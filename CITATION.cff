@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use this dataset, please cite it as below.
+type: dataset
+title: Weather, PV generation and household loads for simulating homes in Gliwice, Poland
+authors:
+  - family-names: Czuba
+    given-names: Krzysztof
+version: 1.0.0
+date-released: "2026-12-12"
+license: CC-BY-4.0
+keywords:
+  - photovoltaics
+  - weather forecast
+  - household load
+  - energy management

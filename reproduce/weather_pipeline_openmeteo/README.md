@@ -5,7 +5,7 @@ Downloads the weather for Gliwice and its day-ahead forecast from Open-Meteo, an
 | File | Content |
 |---|---|
 | [`weather_pipeline_openmeteo.ipynb`](weather_pipeline_openmeteo.ipynb) | the whole pipeline and how to run it |
-| `config.py` | the place, the models and the dates |
-| `synthetic.py` | the method of the synthetic forecasts |
+| [`common/weather.py`](../../common/weather.py) | the place, the models and the dates |
+| [`common/synthetic.py`](../../common/synthetic.py) | the method of the synthetic forecasts |
 
 The result goes to [`data/hourly/weather`](../../data/hourly/weather), where the columns, the test and the limits are described. Open-Meteo stamps the mean radiation of an hour with its end, and the published files move it to the start.

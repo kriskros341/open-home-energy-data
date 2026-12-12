@@ -1,6 +1,6 @@
 # PV from PVGIS 5.3
 
-Hourly PV of 1 kWp in Gliwice from the [PVGIS web page](https://re.jrc.ec.europa.eu/pvg_tools/en/tools.html). It is the reference that the [CAMS pipeline](../pv_pipeline_CAMS/pv_pipeline_CAMS.ipynb) is checked against. It is not part of the dataset, because PVGIS 5.3 is hourly and ends in 2023.
+Hourly PV of 1 kWp in Gliwice from the [PVGIS web page](https://re.jrc.ec.europa.eu/pvg_tools/en/tools.html). It is not part of the dataset. The PV of the dataset is compared with it in [`analysis/PVGIS_from_CAMS`](../../analysis/PVGIS_from_CAMS/PVGIS_from_CAMS.ipynb).
 
 | File | Content |
 |---|---|
@@ -15,7 +15,7 @@ Hourly PV of 1 kWp in Gliwice from the [PVGIS web page](https://re.jrc.ec.europa
 | Place | 50.292 N, 18.663 E |
 | Radiation database | PVGIS-SARAH3 |
 | Mounting | fixed, free-standing |
-| Slope, azimuth | 35°, 0° (south) |
+| Slope, azimuth | $35^\circ$, $0^\circ$ (south) |
 | Technology | crystalline silicon |
 | Peak power | 1 kWp |
 | System loss | 14 % |
@@ -27,9 +27,9 @@ Hourly PV of 1 kWp in Gliwice from the [PVGIS web page](https://re.jrc.ec.europa
 | Column | Meaning | Unit |
 |---|---|---|
 | `P` | PV power | W |
-| `G(i)` | irradiance on the panel | W/m² |
-| `Gb(i)`, `Gd(i)`, `Gr(i)` | its direct, diffuse and reflected part | W/m² |
-| `H_sun` | height of the sun | ° |
-| `T2m` | air temperature | °C |
+| `G(i)` | irradiance on the panel | $W/m^2$ |
+| `Gb(i)`, `Gd(i)`, `Gr(i)` | its direct, diffuse and reflected part | $W/m^2$ |
+| `H_sun` | height of the sun | $^\circ$ |
+| `T2m` | air temperature | $^\circ C$ |
 | `WS10m` | wind speed | m/s |
 | `Int` | 1 if the irradiance was filled in by PVGIS | |

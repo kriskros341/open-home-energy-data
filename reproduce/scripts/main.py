@@ -1,7 +1,7 @@
 """
 Builds `hourly_data.csv`, `quarterly_data.csv` and the files of `data/hourly/weather`.
 
-Run the notebook in `weather_pipeline_openmeteo` first. PV is read from `data/quarterly/household_pv`,
+Run the notebooks in `weather_pipeline_openmeteo`, `eur-pln_ecb` and `day-ahead_energy-charts` first. PV is read from `data/quarterly/household_pv`,
 where the output of `pv_pipeline_CAMS` is kept.
 
 In all files `time` is the start of the slot, in UTC.
@@ -52,6 +52,29 @@ def calendar(index: pd.DatetimeIndex) -> pd.DataFrame:
         "is_crisis": ((index >= CRISIS[0]) & (index <= CRISIS[1])).astype(int)}, index)
 
 
+def prices(index: pd.DatetimeIndex) -> pd.DataFrame:
+    """
+    Per kWh. A day uses the last exchange rate published before it, so that the price in PLN is known
+    the day before, as the price in EUR is.
+    """
+    eur = read(REPRODUCE / "day-ahead_energy-charts/day_ahead_pl.csv")["eur_per_mwh"].reindex(index) / 1000
+    rate = pd.read_csv(DATA / "eur_pln_ecb.csv", index_col=0, parse_dates=True)["eur_pln"]
+    day_before = index.tz_convert("Europe/Warsaw").tz_localize(None).normalize() - pd.Timedelta("1D")
+    return pd.DataFrame({"price_day_ahead_eur": eur,
+                         "price_day_ahead_pln": eur * rate.reindex(day_before, method="ffill").to_numpy()})
+
+
+def g12w_low(days: pd.DataFrame) -> pd.Series:
+    """
+    The cheap zone of the G12w tariff, 22-6 and 13-15 on working days and all day on the others, by
+    the clock in Poland.
+    """
+    hour = days.index.tz_convert("Europe/Warsaw").hour
+    night = (hour >= 22) | (hour < 6) | ((hour >= 13) & (hour < 15))
+    free = (days["is_weekend"] == 1) | (days["is_holiday"] == 1)
+    return (free | night).astype(int).rename("G12w_low")
+
+
 def main() -> None:
     came, forecast = weather("weather.csv"), weather("weather_day_ahead.csv")
     came.to_csv(DATA / "hourly/weather/weather.csv", float_format="%.10g")
@@ -60,7 +83,8 @@ def main() -> None:
     flag = forecast["synthetic"].rename("is_forecast_synthetic")
     hourly = pd.concat([came, forecast.drop(columns="synthetic").add_suffix("_forecast"), flag,
                         calendar(came.index)], axis=1).loc[HOURS]
-    pv = read(DATA / "quarterly/household_pv/pv_cams_GROUND_q15.csv")
+    hourly = hourly.join(prices(HOURS)).join(g12w_low(hourly))
+    pv = read(DATA / "quarterly/household_pv/pv_cams_q15.csv")
     quarters = pd.date_range(HOURS[0], HOURS[-1] + pd.Timedelta("45min"), freq="15min", name="time")
     quarterly = hourly.reindex(quarters, method="ffill")
 

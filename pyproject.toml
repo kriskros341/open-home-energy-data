@@ -1,0 +1,18 @@
+[project]
+name = "dataset"
+version = "1.0.0"
+description = "One environment for all notebooks of the dataset"
+requires-python = ">=3.12"
+dependencies = [
+    "cdsapi>=0.7.7",
+    "ipykernel",
+    "matplotlib>=3.11.2",
+    "nbconvert",
+    "numpy>=2.5.4",
+    "pandas>=3.0.6",
+    "pvlib>=0.16.1",
+    "requests",
+]
+
+[tool.uv]
+package = false
