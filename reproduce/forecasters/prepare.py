@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from pvlib.solarposition import sun_rise_set_transit_spa
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+DATA = Path(__file__).resolve().parents[2] / "data/gliwice"
 LATITUDE, LONGITUDE = 50.292, 18.663
 
 HOLDOUT_START = pd.Timestamp("2022-11-01", tz="UTC")

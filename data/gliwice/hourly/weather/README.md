@@ -43,7 +43,7 @@ Each year from 2024 to 2026 was tested with errors from the other two years.
 | Shortwave radiation of a whole day, RMSE | 0.38 $kWh/m^2$ | 0.37 $kWh/m^2$ |
 | Cloud cover, RMSE | 33 points | 26 points |
 
-The full test is in [`analysis/weather_day_ahead`](../../../analysis/weather_day_ahead/weather_day_ahead.ipynb). The recipe is in [`reproduce/weather_pipeline_openmeteo`](../../../reproduce/weather_pipeline_openmeteo/weather_pipeline_openmeteo.ipynb).
+The full test is in [`analysis/weather_day_ahead`](../../../../analysis/weather_day_ahead/weather_day_ahead.ipynb). The recipe is in [`reproduce/weather_pipeline_openmeteo`](../../../../reproduce/weather_pipeline_openmeteo/weather_pipeline_openmeteo.ipynb).
 
 ## Limits
 
@@ -52,4 +52,4 @@ The full test is in [`analysis/weather_day_ahead`](../../../analysis/weather_day
 - The errors of two neighbouring synthetic days are drawn separately.
 - Wind falls by about 17 % against ERA5 in November 2024 and stays there. Do not compare wind before and after that date.
 
-The sources and the method are cited in [`SOURCES.md`](../../../SOURCES.md).
+The sources and the method are cited in [`SOURCES.md`](../../../../SOURCES.md).

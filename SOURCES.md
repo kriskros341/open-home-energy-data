@@ -8,11 +8,12 @@ The dataset is built from the data below. If you use a part of it, please cite t
 | PV, irradiance | CAMS solar radiation time-series [3, 10] | CC BY 4.0 |
 | PV, temperature and wind | ERA5 [4, 5], downloaded through Open-Meteo [1] | CC BY 4.0 |
 | PV, checks | PVGIS [27] | reuse with the source named, as in the [notice of the European Commission](https://commission.europa.eu/legal-notice_en) |
-| Household loads | REFIT [6, 7] | CC BY 4.0 |
 | Day-ahead prices | Bundesnetzagentur, SMARD.de [32], downloaded through Energy-Charts [33] | CC BY 4.0, saved with the download in [`licence.txt`](reproduce/day-ahead_energy-charts/licence.txt) |
+| PV, measurements for the checks | 175 rooftop systems in Utrecht [6] | CC BY 4.0, not included here |
+| Polish public holidays | Nager.Date [7] | MIT |
 | EUR to PLN rate | European Central Bank [31] | [free reuse with the ECB named as the source](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) |
 
-All of them were changed here. Irradiance became PV power, the errors of real forecasts became synthetic forecasts, prices were converted to PLN per kWh, and gaps in the household loads were filled.
+All of them were changed here. Irradiance became PV power, the errors of real forecasts became synthetic forecasts, and prices were converted to PLN per kWh.
 
 ## Statements asked for by the sources
 
@@ -39,9 +40,9 @@ Works marked "via Kenny and Fiedler" are cited through their paper, whose model 
 
 [5] H. Hersbach et al., *The ERA5 global reanalysis*, Quarterly Journal of the Royal Meteorological Society 146 (2020) 1999-2049, [doi:10.1002/qj.3803](https://doi.org/10.1002/qj.3803), via Kenny and Fiedler [8].
 
-[6] D. Murray, L. Stankovic, *REFIT: Electrical Load Measurements (Cleaned)*, Zenodo (2016), [doi:10.5281/zenodo.5063428](https://doi.org/10.5281/zenodo.5063428).
+[6] L. Visser, B. Elsinga, T. AlSkaif, W. van Sark, *Open-source quality control routine and multi-year power generation data of 175 PV systems*, Zenodo (2022), [doi:10.5281/zenodo.10953360](https://doi.org/10.5281/zenodo.10953360). *Measured PV in Utrecht, used in the checks.*
 
-[7] D. Murray, L. Stankovic, V. Stankovic, *An electrical load measurements dataset of United Kingdom households from a two-year longitudinal study*, Scientific Data 4 (2017) 160122, [doi:10.1038/sdata.2016.122](https://doi.org/10.1038/sdata.2016.122).
+[7] Nager.Date, *Public holidays in Poland*, [date.nager.at](https://date.nager.at).
 
 ### PV model
 

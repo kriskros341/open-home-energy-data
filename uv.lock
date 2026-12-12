@@ -397,7 +397,7 @@ wheels = [
 ]
 
 [[package]]
-name = "dataset"
+name = "open-home-energy-dataset"
 version = "1.0.0"
 source = { virtual = "." }
 dependencies = [

@@ -1,5 +1,5 @@
 [project]
-name = "dataset"
+name = "open-home-energy-dataset"
 version = "1.0.0"
 description = "One environment for all notebooks of the dataset"
 requires-python = ">=3.12"

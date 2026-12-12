@@ -1,22 +1,28 @@
 """
-Builds `hourly_data.csv`, `quarterly_data.csv` and the files of `data/hourly/weather`.
+Builds `hourly_data.csv`, `quarterly_data.csv` and the files of `data/gliwice/hourly/weather`.
 
-Run the notebooks in `weather_pipeline_openmeteo`, `eur-pln_ecb` and `day-ahead_energy-charts` first. PV is read from `data/quarterly/household_pv`,
+Run the notebooks in `weather_pipeline_openmeteo`, `eur-pln_ecb` and `day-ahead_energy-charts` first. PV is read from `data/gliwice/quarterly/household_pv`,
 where the output of `pv_pipeline_CAMS` is kept.
 
 In all files `time` is the start of the slot, in UTC.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 REPRODUCE = Path(__file__).resolve().parents[1]
-DATA = REPRODUCE.parent / "data"
+sys.path.insert(0, str(REPRODUCE.parent))
+from common.period import END, START
+
+DATA = REPRODUCE.parent / "data/gliwice"
 WEATHER = REPRODUCE / "weather_pipeline_openmeteo/data"
 
-HOURS = pd.date_range("2020-01-02", "2024-12-31 23:00", freq="h", tz="UTC", name="time")
+HOURS = pd.date_range(START, f"{END} 23:00", freq="h", tz="UTC", name="time")
 CRISIS = (pd.Timestamp("2021-11-01", tz="UTC"), pd.Timestamp("2023-02-01", tz="UTC"))
+
+MAX_RATE_AGE = pd.Timedelta("7D")  # weekends and Easter without a new rate
 
 NAMES = {"temperature_2m": "temperature", "wind_speed_10m": "wind_speed"}
 RADIATION = ["shortwave_radiation", "direct_radiation", "diffuse_radiation"]
@@ -43,6 +49,8 @@ def calendar(index: pd.DatetimeIndex) -> pd.DataFrame:
     """
     holidays = pd.read_csv(REPRODUCE / "holidays/holidays.csv", index_col=0, parse_dates=True).index
     local = index.tz_convert("Europe/Warsaw").tz_localize(None)
+    missing = set(local.year) - set(holidays.year)
+    assert not missing, f"holidays.csv has no {missing}, run holidays/main.py"
     angle = 2 * np.pi * index.hour / 24
     return pd.DataFrame({
         "hour": index.hour, "day_of_week": local.day_of_week, "month": index.month, "year": index.year,
@@ -55,11 +63,15 @@ def calendar(index: pd.DatetimeIndex) -> pd.DataFrame:
 def prices(index: pd.DatetimeIndex) -> pd.DataFrame:
     """
     Per kWh. A day uses the last exchange rate published before it, so that the price in PLN is known
-    the day before, as the price in EUR is.
+    the day before, as the price in EUR is. `index` has hours or quarters, and the price of an hour is
+    the mean of its quarters.
     """
-    eur = read(REPRODUCE / "day-ahead_energy-charts/day_ahead_pl.csv")["eur_per_mwh"].reindex(index) / 1000
+    quarters = read(REPRODUCE / "day-ahead_energy-charts/day_ahead_pl.csv")["eur_per_mwh"] / 1000
+    eur = quarters.resample(index[1] - index[0]).mean().reindex(index)
     rate = pd.read_csv(DATA / "eur_pln_ecb.csv", index_col=0, parse_dates=True)["eur_pln"]
     day_before = index.tz_convert("Europe/Warsaw").tz_localize(None).normalize() - pd.Timedelta("1D")
+    used = pd.Series(rate.index, rate.index).reindex(day_before, method="ffill")
+    assert (day_before - used.to_numpy()).max() <= MAX_RATE_AGE, "the exchange rate ends too early, run eur-pln_ecb"
     return pd.DataFrame({"price_day_ahead_eur": eur,
                          "price_day_ahead_pln": eur * rate.reindex(day_before, method="ffill").to_numpy()})
 
@@ -81,12 +93,14 @@ def main() -> None:
     forecast.to_csv(DATA / "hourly/weather/weather_day_ahead.csv", float_format="%.10g")
 
     flag = forecast["synthetic"].rename("is_forecast_synthetic")
-    hourly = pd.concat([came, forecast.drop(columns="synthetic").add_suffix("_forecast"), flag,
-                        calendar(came.index)], axis=1).loc[HOURS]
-    hourly = hourly.join(prices(HOURS)).join(g12w_low(hourly))
+    hourly = pd.concat([came, forecast.drop(columns="synthetic").add_suffix("_forecast"), flag], axis=1)
+    hourly = hourly.loc[HOURS].join(calendar(HOURS))
     pv = read(DATA / "quarterly/household_pv/pv_cams_q15.csv")
     quarters = pd.date_range(HOURS[0], HOURS[-1] + pd.Timedelta("45min"), freq="15min", name="time")
-    quarterly = hourly.reindex(quarters, method="ffill")
+    low = g12w_low(hourly)
+    quarterly = hourly.join(low).reindex(quarters, method="ffill")
+    quarterly = quarterly.drop(columns=low.name).join(prices(quarters)).join(quarterly[low.name])
+    hourly = hourly.join(prices(HOURS)).join(low)
 
     hourly.insert(0, "pv_generation", pv["pv_kw"].reindex(HOURS))
     quarterly.insert(0, "pv_generation", pv["pv_kwh"].reindex(quarters))

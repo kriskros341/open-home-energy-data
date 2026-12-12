@@ -1,6 +1,6 @@
 # PV forecasters
 
-Four day-ahead forecasts of the PV generation of 1 kWp. They make the `*_FORECAST_*` files in `data/*/household_pv`.
+Four day-ahead forecasts of the PV generation of 1 kWp. They make the `*_FORECAST_*` files in `data/gliwice/*/household_pv`.
 
 | Forecaster | File | Method |
 |---|---|---|
@@ -22,7 +22,7 @@ In 15-minute slots the hourly weather forecast is interpolated.
 
 ## Results
 
-Errors in daylight, in Wh per slot for 1 kWp. Until 6 March 2024 the weather forecasts are [synthetic](../../data/hourly/weather/README.md), so the last column covers only the days with real ones.
+Errors in daylight, in Wh per slot for 1 kWp. Until 6 March 2024 the weather forecasts are [synthetic](../../data/gliwice/hourly/weather/README.md), so the last column covers only the days with real ones.
 
 | Slots | Forecaster | MAE | RMSE | Bias | RMSE, real weather forecasts |
 |---|---|---|---|---|---|

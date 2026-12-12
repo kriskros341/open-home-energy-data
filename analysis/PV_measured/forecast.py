@@ -2,10 +2,12 @@
 Every forecaster of `reproduce/forecasters` trained on the measured PV of Utrecht and, with the same
 inputs and slots, on the PV of our pipeline. The errors go to `errors.csv`.
 
-Run it with the environment of the forecasters. A system and resolution that is done is kept.
+Run it with the environment of the forecasters. A system and resolution is kept while it
+is newer than its data and the code of the forecasters.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,8 @@ HOLDOUT_START = pd.Timestamp("2017-01-01", tz="UTC")
 INSTANT = ["temperature_2m", "cloud_cover"]
 HOURLY_MEAN = ["shortwave_radiation", "diffuse_radiation"]
 PROCESSES = 4
+INPUTS = [FOLDER / "measured_q15.csv", FOLDER / "calculated_q15.csv", FOLDER / "era5.csv",
+          *(DATASET / "reproduce/forecasters").glob("*.py")]
 prepare.LATITUDE, prepare.LONGITUDE = 52.09, 5.10
 
 
@@ -69,7 +73,7 @@ def samples(pv: pd.Series, weather: pd.DataFrame, usable: np.ndarray, slot: pd.T
 
 def run(system: str, resolution: str) -> None:
     target = RESULTS / f"{system}_{resolution}.csv"
-    if target.exists():
+    if target.exists() and target.stat().st_mtime > max(path.stat().st_mtime for path in INPUTS):
         return
     slot = SLOTS[resolution]
     pv = pd.DataFrame({"measured": read("measured_q15.csv")[system],
@@ -89,19 +93,20 @@ def run(system: str, resolution: str) -> None:
             result = pv.loc[test.times].assign(is_day=test.is_day)
         for name, forecaster in FORECASTERS.items():
             result[f"{name} on {source}"] = forecaster.forecast(train, test, 0) * (high - low) + low
-    result.to_csv(target, float_format="%.3f")
+    partial = target.with_suffix(".part")
+    result.to_csv(partial, float_format="%.3f")
+    partial.rename(target)
     print(system, resolution, f"{usable.mean():.3f} of the slots used", flush=True)
 
 
-def errors() -> pd.DataFrame:
+def errors(systems: pd.Series) -> pd.DataFrame:
     """
     Daylight slots. "trained on" and "compared with" are the same, except for the forecasters trained
     on our PV and used for the real panels.
     """
     rows = []
-    for file in sorted(RESULTS.glob("*.csv")):
-        system, resolution = file.stem.split("_")
-        table = pd.read_csv(file, index_col=0)
+    for system, resolution in product(systems, SLOTS):
+        table = pd.read_csv(RESULTS / f"{system}_{resolution}.csv", index_col=0)
         table = table[table["is_day"] == 1]
         for name in FORECASTERS:
             for trained, truth in (("measured", "measured"), ("calculated", "calculated"), ("calculated", "measured")):
@@ -118,4 +123,4 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(PROCESSES) as pool:
         for job in [pool.submit(run, s, r) for r in SLOTS for s in systems]:
             job.result()
-    errors().to_csv(FOLDER / "errors.csv", index=False)
+    errors(systems).to_csv(FOLDER / "errors.csv", index=False)

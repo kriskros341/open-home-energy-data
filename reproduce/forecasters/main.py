@@ -1,5 +1,5 @@
 """
-Day-ahead PV forecasts for the holdout, written to `data/<resolution>/household_pv`.
+Day-ahead PV forecasts for the holdout, written to `data/gliwice/<resolution>/household_pv`.
 
     python main.py                       all forecasters, hourly and quarterly
     python main.py quarterly LSTM RF     chosen ones
@@ -30,6 +30,9 @@ def scores(error: np.ndarray) -> str:
 
 
 def main() -> None:
+    unknown = set(sys.argv[1:]) - set(SUFFIX) - set(FORECASTERS)
+    if unknown:
+        sys.exit(f"Unknown {', '.join(sorted(unknown))}. Choose from {', '.join([*SUFFIX, *FORECASTERS])}.")
     resolutions = [a for a in sys.argv[1:] if a in SUFFIX] or list(SUFFIX)
     names = [a for a in sys.argv[1:] if a in FORECASTERS] or list(FORECASTERS)
     for resolution in resolutions:

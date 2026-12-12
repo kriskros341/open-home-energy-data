@@ -1,6 +1,7 @@
 """
 The PV installation, its sources and paths, for `reproduce/pv_pipeline_CAMS` and `analysis`.
 """
+from common.period import END, START
 from common.place import DATASET, ELEVATION, LATITUDE, LONGITUDE
 
 # Written by the pipeline notebook. The downloaded CAMS years are kept between runs.
@@ -32,8 +33,8 @@ PVGIS_URL = "https://photovoltaic-geographic-information-system.ec.europa.eu/api
 PVGIS_DB = "SARAH-3"
 PVGIS_MODULE = "cSi:Free standing"
 PVGIS_YEARS = range(2014, 2026)  # all the years of PVGIS 6
-PUBLISHED_YEARS = range(2020, 2025)
+PUBLISHED_YEARS = range(int(START[:4]), int(END[:4]) + 1)
 CAMS_YEARS = PUBLISHED_YEARS  # PVGIS_YEARS adds seven years for the long comparison in `analysis`
 
-PUBLISHED_Q15 = DATASET / "data/quarterly/household_pv/pv_cams_q15.csv"
-PUBLISHED_HOURLY = DATASET / "data/hourly/hourly_data.csv"
+PUBLISHED_Q15 = DATASET / "data/gliwice/quarterly/household_pv/pv_cams_q15.csv"
+PUBLISHED_HOURLY = DATASET / "data/gliwice/hourly/hourly_data.csv"
