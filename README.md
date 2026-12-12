@@ -4,13 +4,20 @@ This dataset repository contains weather, PV generation and day-ahead electricit
 
 This is purpose made for modelling problems of photovoltaic energy management with regard to day-ahead forecast error on 15 minute time step. All the parts of the pipeline come with clear and permissive licensing, either free or requiring citation.
 
-For modelling PV, "a 15 min resolution data is required for PV and demand in order to achieve reasonably accurate results" ([Azuatalam et al. 2019](https://doi.org/10.1016/j.rser.2019.06.007)).
+Shorter time steps lower the cost of a home with PV and a battery ([Elkazaz et al. 2020](https://doi.org/10.1016/j.apenergy.2020.115118)).
 
 ## How to use the data
 
-You can fetch ready made artifacts from [`data`](data) folder. for configuration
+You can fetch ready made artifacts from [`data`](data) folder. It is made for the configuration below.
 
-[gliwice config specification]
+| Setting | Gliwice, Poland | Where to change it |
+|---|---|---|
+| Location | 50.292 N, 18.663 E, 223 m above sea level | [`common/place.py`](common/place.py) |
+| Period | 2 January 2020 to 29 November 2026, in UTC | [`common/period.py`](common/period.py) |
+| PV peak power | 1 kWp, crystalline silicon, free-standing | [`common/pv.py`](common/pv.py) |
+| PV tilt and direction | $35^\circ$, south | [`common/pv.py`](common/pv.py) |
+| PV system losses | 14 %, the PVGIS default | [`common/pv.py`](common/pv.py) |
+| Ground albedo | 0.2 | [`common/pv.py`](common/pv.py) |
 
 ## How to run it yourself
 
@@ -31,7 +38,7 @@ You can run this pipeline for your own problem by swapping constants in [`common
 
 ## Motivation
 
-This comes as a batteries included dataset for Energy Management modelling, a solution to what is called "The most frequent problem in the field of optimization of DGS under uncertainty" as said by [Alonso-Travesset et al. 2022](https://doi.org/10.3390/en15051932). 15 minute resolution is necessary for accurate results ([Azuatalam et al. 2019](https://doi.org/10.1016/j.rser.2019.06.007)), and shorter steps lower the cost of a home with PV and a battery ([Elkazaz et al. 2020](https://doi.org/10.1016/j.apenergy.2020.115118)).
+This comes as a batteries included dataset for Energy Management modelling, a solution to what is called "The most frequent problem in the field of optimization of DGS under uncertainty" as said by [Alonso-Travesset et al. 2022](https://doi.org/10.3390/en15051932). 15 minute resolution is necessary for accurate results ([Azuatalam et al. 2019](https://doi.org/10.1016/j.rser.2019.06.007)).
 
 This is data collection part of my FES-FD thesis
 
@@ -128,7 +135,7 @@ Repository includes comparison of various forecasters including neural networks 
 
 ### Day-ahead price against RCE
 
-This dataset contains Polish day ahead energy prices obtained from [SMARD.de](https://www.smard.de/en) through [Energy-Charts](https://www.energy-charts.info/). They follow closely RCE, a price published by the Polish grid operator that we can not redistribute, by which households are rewarded for selling energy in net-billing system (WTF Poland?) 
+This dataset contains Polish day ahead energy prices obtained from [SMARD.de](https://www.smard.de/en) through [Energy-Charts](https://www.energy-charts.info/). They follow closely RCE, a price published by the Polish grid operator that we can not redistribute, by which households are rewarded for selling energy in net-billing system.
 
 | | All hours compared |
 |---|---|
