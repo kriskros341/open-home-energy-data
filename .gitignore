@@ -3,3 +3,5 @@ __pycache__/
 .ipynb_checkpoints/
 # Papers, old project copies and other working material, never published.
 analysis/raw/
+# PSE does not allow sharing it.
+analysis/RCE_PSE/**/*.csv
