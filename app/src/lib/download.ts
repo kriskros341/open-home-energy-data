@@ -23,10 +23,10 @@ export function yearsIn(period: Period, days = 0): number[] {
   return Array.from({ length: Math.max(1, last - first + 1) }, (_, i) => first + i);
 }
 
-const HOUR = 3_600_000;
-const QUARTER = HOUR / 4;
+export const HOUR = 3_600_000;
+export const QUARTER = HOUR / 4;
 
-async function get(url: string, source: string, signal: AbortSignal): Promise<Response> {
+export async function get(url: string, source: string, signal: AbortSignal): Promise<Response> {
   const answer = await fetch(url, { signal }).catch(() => null);
   signal.throwIfAborted();
   if (!answer) throw new Error(`${source} did not answer. Check your connection and try again.`);
@@ -38,10 +38,10 @@ async function get(url: string, source: string, signal: AbortSignal): Promise<Re
   return answer;
 }
 
-const stamp = (time: number) => `${new Date(time).toISOString().slice(0, 19).replace("T", " ")}+00:00`;
-const cell = (value: number | null | undefined) => (value == null ? "" : String(Number(value.toPrecision(10))));
+export const stamp = (time: number) => `${new Date(time).toISOString().slice(0, 19).replace("T", " ")}+00:00`;
+export const cell = (value: number | null | undefined) => (value == null || Number.isNaN(value) ? "" : String(Number(value.toPrecision(10))));
 
-type Series = Map<number, number | null>;
+export type Series = Map<number, number | null>;
 
 async function openMeteo(url: string, model: string, lat: number, lon: number, height: number | null, from: string, to: string,
   names: string[], suffix: string, report: StepReport, signal: AbortSignal): Promise<Record<string, Series>> {
@@ -76,11 +76,19 @@ export interface WeatherRequest {
   forecast: boolean;
 }
 
+type Where = Pick<WeatherRequest, "lat" | "lon" | "height">;
+
+export const weatherSeries = ({ lat, lon, height }: Where, names: string[], from: string, to: string, report: StepReport, signal: AbortSignal) =>
+  openMeteo("https://archive-api.open-meteo.com/v1/archive", WEATHER_MODEL, lat, lon, height, laterOf(from, WEATHER_START), to, names, "", report, signal);
+
+export const forecastSeries = ({ lat, lon, height }: Where, names: string[], from: string, to: string, report: StepReport, signal: AbortSignal) =>
+  openMeteo("https://previous-runs-api.open-meteo.com/v1/forecast", DAY_AHEAD_MODEL, lat, lon, height, laterOf(from, DAY_AHEAD_START), to, names, "_previous_day1", report, signal);
+
 /**
  * `time` is the start of the hour, in UTC. Open-Meteo stamps the mean radiation of an hour with its
  * end, so it is moved, as in `reproduce/scripts/main.py`.
  */
-export async function weatherCsv({ lat, lon, height, period, variables, measured, forecast }: WeatherRequest, report: Report, signal: AbortSignal): Promise<string> {
+export async function weatherCsv({ period, variables, measured, forecast, ...where }: WeatherRequest, report: Report, signal: AbortSignal): Promise<string> {
   const chosen = WEATHER_VARIABLES.filter((v) => variables.includes(v.column));
   const names = chosen.map((v) => v.api as string);
   const last = addDays(period.end, 1);
@@ -89,14 +97,8 @@ export async function weatherCsv({ lat, lon, height, period, variables, measured
     const shift = v.api.endsWith("_radiation") ? HOUR : 0;
     columns.push({ name: v.column + suffix, at: (time) => series[v.api].get(time + shift) });
   });
-  if (measured) {
-    add(await openMeteo("https://archive-api.open-meteo.com/v1/archive", WEATHER_MODEL, lat, lon, height,
-      laterOf(period.start, WEATHER_START), last, names, "", report("weather"), signal), "");
-  }
-  if (forecast) {
-    add(await openMeteo("https://previous-runs-api.open-meteo.com/v1/forecast", DAY_AHEAD_MODEL, lat, lon, height,
-      laterOf(period.start, DAY_AHEAD_START), last, names, "_previous_day1", report("forecast"), signal), "_forecast");
-  }
+  if (measured) add(await weatherSeries(where, names, period.start, last, report("weather"), signal), "");
+  if (forecast) add(await forecastSeries(where, names, period.start, last, report("forecast"), signal), "_forecast");
   const rows = [["time", ...columns.map((c) => c.name)].join()];
   for (let time = Date.parse(period.start); time < Date.parse(last); time += HOUR) {
     rows.push([stamp(time), ...columns.map((c) => cell(c.at(time)))].join());
@@ -128,9 +130,8 @@ export async function pvCsv({ key, place, height, period, panel }: PvRequest, re
     met.wind.push(era5.wind_speed_10m.get(time) ?? NaN);
   }
   const watts = pvPower(light, met, place, panel);
-  const number = (value: number) => (Number.isNaN(value) ? "" : cell(value));
   const rows = ["time,pv_kw,pv_kwh,ghi,dni,dhi", ...light.time.map((time, i) =>
-    [stamp(time), number(watts[i] / 1000), number(watts[i] / 4000), number(light.ghi[i]), number(light.dni[i]), number(light.dhi[i])].join())];
+    [stamp(time), cell(watts[i] / 1000), cell(watts[i] / 4000), cell(light.ghi[i]), cell(light.dni[i]), cell(light.dhi[i])].join())];
   report("model")({ done: 1 });
   return {
     csv: `${rows.join("\n")}\n`, empty: watts.filter(Number.isNaN).length, slots: watts.length,
@@ -139,7 +140,7 @@ export async function pvCsv({ key, place, height, period, panel }: PvRequest, re
 }
 
 /** Date, hour and weekday by the clock of the zone. */
-function localClock(timeZone: string) {
+export function localClock(timeZone: string) {
   const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
   const cache = new Map<number, { day: string; hour: number }>();
   return (time: number) => {
@@ -171,7 +172,7 @@ async function exchangeRate(currency: string, period: Period, signal: AbortSigna
   };
 }
 
-async function publicHolidays(country: string, period: Period, signal: AbortSignal): Promise<Set<string>> {
+export async function publicHolidays(country: string, period: Period, signal: AbortSignal): Promise<Set<string>> {
   const answers = await Promise.all(yearsIn(period, 1).map(async (year) =>
     (await get(`https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`, "Nager.Date", signal)).json()));
   // Holidays of single regions are left out.
@@ -208,11 +209,13 @@ export interface PriceRequest {
   calendar: boolean;
 }
 
-/**
- * Per kWh. A day uses the last exchange rate published before it, as in `reproduce/scripts/main.py`,
- * so that both prices are known the day before.
- */
-export async function priceCsv({ country, zone, period, step, localCurrency, calendar }: PriceRequest, report: Report, signal: AbortSignal) {
+/** Cheap hours of the Polish tariff G12w, by the local clock. */
+export const g12wLow = (free: boolean, hour: number) => free || hour >= 22 || hour < 6 || hour === 13 || hour === 14;
+
+type PriceInputs = Pick<PriceRequest, "country" | "zone" | "period" | "localCurrency" | "calendar">;
+
+/** `at` gives EUR/kWh, the mean of the quarters of a longer slot. */
+export async function priceInputs({ country, zone, period, localCurrency, calendar }: PriceInputs, report: Report, signal: AbortSignal) {
   const currency = localCurrency ? rateCurrency(country) : null;
   const ready = async <T>(step: string, work: Promise<T>) => {
     report(step)({ note: "Downloading" });
@@ -231,7 +234,20 @@ export async function priceCsv({ country, zone, period, step, localCurrency, cal
     const whole = [1, 2, 3].every((q) => !published.has(hour + q * QUARTER));
     return published.get(whole ? hour : time);
   };
+  const at = (time: number, length: number): number | null => {
+    const parts = Array.from({ length: length / QUARTER }, (_, q) => quarter(time + q * QUARTER));
+    return parts.every((p) => p != null) ? parts.reduce<number>((sum, p) => sum + p!, 0) / parts.length / 1000 : null;
+  };
+  return { at, currency, rate, holidays };
+}
 
+/**
+ * Per kWh. A day uses the last exchange rate published before it, as in `reproduce/scripts/main.py`,
+ * so that both prices are known the day before.
+ */
+export async function priceCsv(request: PriceRequest, report: Report, signal: AbortSignal) {
+  const { country, period, step } = request;
+  const { at, currency, rate, holidays } = await priceInputs(request, report, signal);
   const local = localClock(clockOf(country));
 
   const header = ["time", "price_day_ahead_eur", ...(currency ? [`price_day_ahead_${currency.toLowerCase()}`] : []),
@@ -240,10 +256,8 @@ export async function priceCsv({ country, zone, period, step, localCurrency, cal
   let empty = 0;
   const length = step === "hourly" ? HOUR : QUARTER;
   for (let time = Date.parse(period.start); time < Date.parse(period.end) + DAY; time += length) {
-    const parts = step === "hourly" ? [0, 1, 2, 3].map((q) => quarter(time + q * QUARTER)) : [quarter(time)];
-    const known = parts.every((p) => p != null);
-    if (!known) empty++;
-    const eur = known ? parts.reduce<number>((sum, p) => sum + p!, 0) / parts.length / 1000 : null;
+    const eur = at(time, length);
+    if (eur === null) empty++;
     const { day, hour } = local(time);
     const row = [stamp(time), cell(eur)];
     if (rate) row.push(cell(eur === null ? null : eur * rate(day)));
@@ -251,7 +265,7 @@ export async function priceCsv({ country, zone, period, step, localCurrency, cal
       const weekend = [0, 6].includes(new Date(day).getUTCDay());
       const holiday = holidays.has(day);
       row.push(String(Number(weekend)), String(Number(holiday)));
-      if (country === "PL") row.push(String(Number(weekend || holiday || hour >= 22 || hour < 6 || hour === 13 || hour === 14)));
+      if (country === "PL") row.push(String(Number(g12wLow(weekend || holiday, hour))));
     }
     rows.push(row.join());
   }

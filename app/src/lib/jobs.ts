@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import { LinkedError } from "./cams";
 import type { Comparison } from "./pvgis";
 
-export type Kind = "pv" | "weather" | "prices";
+export type Kind = "pv" | "weather" | "prices" | "dataset";
+
+const LANES: Record<Kind, string> = { pv: "cams", dataset: "cams", weather: "open-meteo", prices: "smard" };
 
 export interface StepPlan {
   id: string;
@@ -25,9 +27,11 @@ export type Report = (step: string) => StepReport;
 
 export interface Result {
   name: string;
-  csv: string;
+  content: string | Uint8Array;
+  type: string;
   summary: string;
   comparison?: Comparison;
+  pv?: string; // `samePv` of the compared PV
 }
 
 export interface JobPlan {
@@ -54,8 +58,8 @@ export interface Job extends Omit<JobPlan, "steps"> {
 export const isActive = (job: Job) => job.state === "queued" || job.state === "running";
 
 /**
- * One job of a kind runs at a time, because CAMS refuses several requests of one key. The kinds use
- * different sources, so weather and prices do not wait for PV.
+ * Jobs that use CAMS run one at a time, because it refuses several requests of one key. Weather and
+ * prices have other sources, so they do not wait for them.
  */
 export class JobQueue {
   private jobs: Job[] = []; // the newest last
@@ -113,7 +117,7 @@ export class JobQueue {
 
   private startNext() {
     for (const job of this.jobs) {
-      const busy = this.jobs.some((other) => other.kind === job.kind && this.controls.has(other.id));
+      const busy = this.jobs.some((other) => LANES[other.kind] === LANES[job.kind] && this.controls.has(other.id));
       if (job.state === "queued" && !busy) void this.start(job);
     }
   }
@@ -162,5 +166,5 @@ export function save(name: string, content: string | Uint8Array, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
-export const queue = new JobQueue(({ name, csv }) => save(name, csv, "text/csv"));
+export const queue = new JobQueue(({ name, content, type }) => save(name, content, type));
 export const useJobs = () => useSyncExternalStore(queue.subscribe, queue.list);

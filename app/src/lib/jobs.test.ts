@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { JobQueue, type JobPlan, type Kind, type Report, type Result } from "./jobs";
 
-const result: Result = { name: "a.csv", csv: "time\n", summary: "" };
+const result: Result = { name: "a.csv", content: "time\n", type: "text/csv", summary: "" };
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function setup() {
@@ -25,10 +25,11 @@ test("one PV job at a time, and prices do not wait for it", async () => {
   queue.add(plan("pv", "a")); // the same download again is ignored
   queue.add(plan("pv", "b"));
   queue.add(plan("prices", "a"));
-  expect(states()).toBe("running,queued,running");
+  queue.add(plan("dataset", "a")); // needs CAMS too
+  expect(states()).toBe("running,queued,running,queued");
   runs[0].finish(result);
   await settled();
-  expect(states()).toBe("done,running,running");
+  expect(states()).toBe("done,running,running,queued");
   expect(saved).toEqual([result]);
 });
 

@@ -12,6 +12,7 @@ const cos = (degrees: number) => Math.cos(degrees * rad);
 
 interface Sun {
   zenith: number; // degrees, with refraction
+  geometric: number; // the same without it
   azimuth: number; // degrees clockwise from north
 }
 
@@ -32,11 +33,11 @@ export function sunAt(time: number, lat: number, lon: number, elevation: number)
   const pressure = ((44331.514 - elevation) / 11880.516) ** (1 / 0.1902632); // hPa
   const refraction = height < -0.83337 ? 0
     : ((pressure / 1010) * (283 / (273 + 12)) * 1.02) / (60 * Math.tan((height + 10.3 / (height + 5.11)) * rad));
-  return { zenith: 90 - height - refraction, azimuth };
+  return { zenith: 90 - height - refraction, geometric: 90 - height, azimuth };
 }
 
 /** Light above the atmosphere on a surface that faces the sun, W/m2, Spencer. */
-function extraterrestrial(time: number): number {
+export function extraterrestrial(time: number): number {
   const first = Date.UTC(new Date(time).getUTCFullYear(), 0, 1);
   const angle = (2 * Math.PI * Math.floor((time - first) / 86_400_000)) / 365;
   return 1366.1 * (1.00011 + 0.034221 * Math.cos(angle) + 0.00128 * Math.sin(angle) + 0.000719 * Math.cos(2 * angle) + 0.000077 * Math.sin(2 * angle));

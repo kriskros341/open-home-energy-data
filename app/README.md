@@ -14,10 +14,11 @@ It needs [Node.js](https://nodejs.org) 22.12 or newer.
 | PV | CAMS2PV for your panel every 15 minutes, as CSV. It needs your own free key to CAMS, and the app explains how to get it |
 | Weather | hourly weather and real day-ahead forecasts, as CSV |
 | Prices | day-ahead prices with the exchange rate and holidays, as CSV |
+| All | the whole dataset of your place in one zip, with the hourly and the 15-minute table of [`data/gliwice`](../data/gliwice/README.md). Days before 7 March 2024 get synthetic weather forecasts. PV forecasts are not included, the [notebooks](../reproduce/forecasters/README.md) make them |
 
 The columns have the same names and meaning as in [`data/gliwice`](../data/gliwice/README.md).
 
-Every download is a job with its own progress for each source. PV jobs run one after another, because CAMS takes one request at a time, and weather and prices do not wait for them. A job that failed or was stopped can be tried again, and the years that CAMS already gave are kept. Jobs end when the page is closed.
+Every download is a job with its own progress for each source. Jobs with PV run one after another, because CAMS takes one request at a time, and weather and prices do not wait for them. A job that failed or was stopped can be tried again, and the years that CAMS already gave are kept. Jobs end when the page is closed.
 
 *Settings for the pipeline* saves the files of [`common`](../common) with your place, period and panel. Unpack them in the main folder to run the [notebooks](../reproduce/README.md) for your place.
 

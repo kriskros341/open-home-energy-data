@@ -113,7 +113,7 @@ select:disabled { background: var(--ground); color: var(--muted); }
 
 .right { display: grid; gap: 16px; align-content: start; }
 .form { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); flex: none; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); flex: none; }
 .tabs button { padding: 12px 8px 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); }
 .tabs button:disabled { color: #8d9296; text-decoration: line-through; }
 .tabs button:hover:not(:disabled) { color: var(--ink); }

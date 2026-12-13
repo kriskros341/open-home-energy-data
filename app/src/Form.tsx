@@ -5,7 +5,7 @@ import type { Country } from "./lib/countries";
 import { addDays, daysAgo, earlierOf, laterOf, longDate } from "./lib/dates";
 import { WEATHER_VARIABLES, type WeatherVariable } from "./lib/download";
 import { isActive, queue, save, useJobs, type JobPlan, type Kind } from "./lib/jobs";
-import { pricePlan, pvPlan, samePv, weatherPlan } from "./lib/plans";
+import { datasetPlan, pricePlan, pvPlan, samePv, weatherPlan } from "./lib/plans";
 import type { Comparison } from "./lib/pvgis";
 import type { Quality } from "./lib/quality";
 import { bestView } from "./lib/satellite";
@@ -15,7 +15,8 @@ import { isOpen, rateCurrency } from "./lib/zones";
 import type { Place } from "./PlaceBar";
 
 const TABS: { id: Kind; label: string }[] = [
-  { id: "pv", label: "PV" }, { id: "weather", label: "Weather" }, { id: "prices", label: "Prices" }];
+  { id: "pv", label: "PV" }, { id: "weather", label: "Weather" }, { id: "prices", label: "Prices" },
+  { id: "dataset", label: "All" }];
 
 interface Props {
   place: Place;
@@ -93,27 +94,29 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
     return !panel[key].trim() || !(value >= NUMBERS[key].min && value <= NUMBERS[key].max);
   });
 
+  const solar = tab === "pv" || tab === "dataset";
+
   // ERA5 is about 5 days behind, and the weather needs a day more than the period.
-  const latest = tab === "pv" ? daysAgo(7) : tab === "weather" ? daysAgo(3) : daysAgo(1);
-  const earliest = tab === "pv" ? satellite?.from ?? "2004-02-01" : tab === "weather" ? (measured ? WEATHER_START : DAY_AHEAD_START) : "2015-01-01";
+  const latest = solar ? daysAgo(7) : tab === "weather" ? daysAgo(3) : daysAgo(1);
+  const earliest = tab === "dataset" ? laterOf(WEATHER_START, satellite?.from ?? "") : tab === "pv" ? satellite?.from ?? "2004-02-01" : tab === "weather" ? (measured ? WEATHER_START : DAY_AHEAD_START) : "2015-01-01";
   const tooLong = `The app calculates up to ${MAX_YEARS} calendar years at once. Use the settings for a longer period.`;
   const problem = !period.start || !period.end ? "Choose both dates."
     : period.start > period.end ? "The period has to start before it ends."
     : period.end > latest ? `The newest data here is from ${longDate(latest)}.`
     : tab !== "weather" && period.start < earliest ? `The data starts on ${longDate(earliest)}.`
     : tab === "weather" && period.end < earliest ? `The data starts on ${longDate(earliest)}.`
-    : tab === "pv" && !satellite ? "PV can not be calculated for this place."
-    : tab === "pv" && invalid ? `${NUMBERS[invalid].label.split(",")[0]} has to be between ${NUMBERS[invalid].min} and ${NUMBERS[invalid].max}.`
+    : solar && !satellite ? "PV can not be calculated for this place."
+    : solar && invalid ? `${NUMBERS[invalid].label.split(",")[0]} has to be between ${NUMBERS[invalid].min} and ${NUMBERS[invalid].max}.`
     : tab !== "prices" && height !== null && !(height >= LOWEST && height <= HIGHEST) ? `Height has to be between ${LOWEST} and ${HIGHEST} m.`
-    : tab === "pv" && !terrain && height === null ? "The height of the place is not known yet."
-    : tab === "pv" && years > MAX_YEARS ? tooLong
+    : solar && !terrain && height === null ? "The height of the place is not known yet."
+    : solar && years > MAX_YEARS ? tooLong
     : tab === "weather" && !measured && !forecast ? "Choose the weather, the forecast or both."
     : tab === "weather" && !variables.length ? "Choose at least one variable."
     : tab === "prices" && !zone ? "Choose a price zone."
     : tab === "prices" && !isOpen(zone!) ? `The prices of ${zone} are for private use only, so the app can not share them.`
     : null;
 
-  const needsKey = tab === "pv" && satellite !== undefined && !camsKey;
+  const needsKey = solar && satellite !== undefined && !camsKey;
 
   const fileName = (place.name ?? `${place.lat}_${place.lon}`).toLowerCase().replaceAll(/[^\p{L}\p{N}._-]+/gu, "-");
 
@@ -122,7 +125,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
 
   // A comparison belongs to the PV that was downloaded, so it is shown only while the form asks for the same.
   const same = samePv(pv);
-  const comparison = jobs.findLast((job) => job.kind === "pv" && job.same === same && job.result?.comparison)?.result?.comparison ?? null;
+  const comparison = jobs.findLast((job) => job.result?.pv === same)?.result?.comparison ?? null;
   useEffect(() => onComparison(comparison), [comparison, onComparison]);
 
   function downloadSettings() {
@@ -138,6 +141,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
     const named = { name: place.name ?? `${place.lat}, ${place.lon}`, file: fileName };
     if (tab === "pv") return pvPlan(named, pv);
     if (tab === "weather") return weatherPlan(named, { lat: place.lat, lon: place.lon, height, period, variables, measured, forecast });
+    if (tab === "dataset") return datasetPlan(named, { ...pv, country, zone: zone && isOpen(zone) ? zone : null, holidays: hasHolidays });
     return pricePlan(named, { country: country!.code, zone: zone!, period, step, localCurrency, calendar: calendar && hasHolidays });
   }
   const ready = !problem && !needsKey;
@@ -152,6 +156,16 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
           aria-invalid={invalid === key} onChange={(e) => setPanel({ ...panel, [key]: e.target.value })} />
         {NUMBERS[key].unit && <em>{NUMBERS[key].unit}</em>}
       </span>
+    </label>
+  );
+
+  const zoneField = (
+    <label className="field"><span>Price zone</span>
+      <select value={zone ?? ""} disabled={zones.length < 2} onChange={(e) => onZone(e.target.value || null)}>
+        {!zones.length && <option value="">None here</option>}
+        {zones.length > 1 && <option value="">Choose</option>}
+        {zones.map((z) => <option key={z}>{z}</option>)}
+      </select>
     </label>
   );
 
@@ -190,7 +204,16 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
           </label>
         )}
 
-        {tab === "pv" && <>
+        {tab === "dataset" && (
+          <p className="hint">
+            One zip with PV, weather, forecasts{zone && isOpen(zone) ? ", prices" : ""} and the calendar in hourly and 15-minute tables, as in
+            the <a href="https://github.com/kriskros341/open-home-energy-dataset/tree/main/data/gliwice" target="_blank" rel="noreferrer">dataset of Gliwice</a>.
+            {period.start < DAY_AHEAD_START && ` Forecasts before ${longDate(DAY_AHEAD_START)} are synthetic.`}
+            {!(zone && isOpen(zone)) && (zones.some(isOpen) && !zone ? " Choose a price zone to add prices." : " Prices can not be shared for this place.")}
+          </p>
+        )}
+
+        {solar && <>
           <div className="pair">{number("peakPower")}{number("loss")}</div>
           <div className="pair">{number("tilt")}{number("azimuth")}</div>
           {number("albedo")}
@@ -198,6 +221,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
             The panel is crystalline silicon with free air behind it. How it reflects light and heats up
             follows <a href="https://doi.org/10.1016/j.solener.2021.12.044" target="_blank" rel="noreferrer">Kenny and Fiedler (2022)</a>.
           </p>
+          {tab === "dataset" && zones.length > 1 && zoneField}
           {camsKey && <button type="button" className="secondary" onClick={onKey}>Change the CAMS key</button>}
         </>}
 
@@ -222,13 +246,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
         </>}
 
         {tab === "prices" && <>
-          <label className="field"><span>Price zone</span>
-            <select value={zone ?? ""} disabled={zones.length < 2} onChange={(e) => onZone(e.target.value || null)}>
-              {!zones.length && <option value="">None here</option>}
-              {zones.length > 1 && <option value="">Choose</option>}
-              {zones.map((z) => <option key={z}>{z}</option>)}
-            </select>
-          </label>
+          {zoneField}
           <label className="field"><span>Time step</span>
             <select value={step} onChange={(e) => setStep(e.target.value as typeof step)}>
               <option value="quarterly">15 minutes</option>
@@ -255,10 +273,10 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
           </button>
         ) : (
           <button type="submit" className="primary" disabled={waiting || problem !== null}>
-            {waiting ? "This is in the jobs" : { pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV" }[tab]}
+            {waiting ? "This is in the jobs" : { pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV", dataset: "Download the whole dataset" }[tab]}
           </button>
         )}
-        {tab === "pv" && <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={downloadSettings}>
+        {solar && <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={downloadSettings}>
           Settings for the pipeline</button>}
         {status && <p role="status">{status}</p>}
       </div>

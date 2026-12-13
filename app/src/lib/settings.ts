@@ -64,6 +64,8 @@ export const WEATHER_MODEL = read(weatherPy, "WEATHER_MODEL");
 export const WEATHER_START = read(weatherPy, "WEATHER_START");
 export const DAY_AHEAD_MODEL = read(weatherPy, "DAY_AHEAD_MODEL");
 export const DAY_AHEAD_START = read(weatherPy, "DAY_AHEAD_START");
+export const WEATHER_END = read(weatherPy, "END");
+export const SEED = Number(read(weatherPy, "SEED"));
 
 export interface Settings {
   name: string;

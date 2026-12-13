@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isActive, queue, save, useJobs, type Job, type Kind, type Step } from "./lib/jobs";
 
-const KINDS: Record<Kind, string> = { pv: "PV", weather: "Weather", prices: "Prices" };
+const KINDS: Record<Kind, string> = { pv: "PV", weather: "Weather", prices: "Prices", dataset: "Whole dataset" };
 const STATES: Record<Job["state"], string> = {
   queued: "In the queue", running: "Running", done: "Saved", failed: "Failed", stopped: "Stopped" };
 
@@ -51,7 +51,7 @@ function JobCard({ job, now }: { job: Job; now: number }) {
       {job.error && <p className="problem">{job.error} {job.link && <a href={job.link.href} target="_blank" rel="noreferrer">{job.link.text}</a>}</p>}
       <div className="job-buttons">
         {active && <button type="button" className="secondary" onClick={() => queue.stop(job.id)}>Stop</button>}
-        {job.result && <button type="button" className="secondary" onClick={() => save(job.result!.name, job.result!.csv, "text/csv")}>Save again</button>}
+        {job.result && <button type="button" className="secondary" onClick={() => save(job.result!.name, job.result!.content, job.result!.type)}>Save again</button>}
         {(job.state === "failed" || job.state === "stopped") && <button type="button" className="secondary" onClick={() => queue.retry(job.id)}>Try again</button>}
         {!active && <button type="button" className="secondary" onClick={() => queue.remove(job.id)}>Remove</button>}
       </div>
