@@ -1,10 +1,10 @@
-# Open home energy dataset
+# Open home energy data
 
 Weather, PV generation and electricity prices for simulating homes, with day-ahead forecasts. Choose a place on the map and download its data. There is nothing to install.
 
-**[Open the app](https://kriskros341.github.io/open-home-energy-dataset/)**
+**[Open the app](https://kriskros341.github.io/open-home-energy-data/)**
 
-[![The app with a map, the quality of the sources and the form](figures/app.webp)](https://kriskros341.github.io/open-home-energy-dataset/)
+[![The app with a map, the quality of the sources and the form](figures/app.webp)](https://kriskros341.github.io/open-home-energy-data/)
 
 - PV, weather and prices can be downloaded one by one, or all together as a dataset like the one in this repository.
 - Every source is graded for your place, so you know what to trust.

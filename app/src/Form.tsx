@@ -207,7 +207,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
         {tab === "dataset" && (
           <p className="hint">
             One zip with PV, weather, forecasts{zone && isOpen(zone) ? ", prices" : ""} and the calendar in hourly and 15-minute tables, as in
-            the <a href="https://github.com/kriskros341/open-home-energy-dataset/tree/main/data/gliwice" target="_blank" rel="noreferrer">dataset of Gliwice</a>.
+            the <a href="https://github.com/kriskros341/open-home-energy-data/tree/main/data/gliwice" target="_blank" rel="noreferrer">dataset of Gliwice</a>.
             {period.start < DAY_AHEAD_START && ` Forecasts before ${longDate(DAY_AHEAD_START)} are synthetic.`}
             {!(zone && isOpen(zone)) && (zones.some(isOpen) && !zone ? " Choose a price zone to add prices." : " Prices can not be shared for this place.")}
           </p>

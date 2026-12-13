@@ -122,7 +122,7 @@ export async function datasetZip(request: DatasetRequest & { key: string }, repo
   return { content, pv };
 }
 
-const DESCRIPTIONS = "https://github.com/kriskros341/open-home-energy-dataset/tree/main/data/gliwice";
+const DESCRIPTIONS = "https://github.com/kriskros341/open-home-energy-data/tree/main/data/gliwice";
 
 function readme({ name, place, period, panel, country, zone, holidays }: DatasetRequest, currency: string | null, synthetic: boolean, pv: { empty: number; slots: number }) {
   const notes = [

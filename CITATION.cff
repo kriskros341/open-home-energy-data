@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: If you use this dataset, please cite it as below.
 type: dataset
-title: "Open home energy dataset, showcased on Gliwice, Poland, 2020-2026"
+title: "Open home energy data, showcased on Gliwice, Poland, 2020-2026"
 authors:
   - family-names: Czuba
     given-names: Krzysztof
