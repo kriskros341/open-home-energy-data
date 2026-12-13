@@ -31,8 +31,9 @@ export async function get(url: string, source: string, signal: AbortSignal): Pro
   signal.throwIfAborted();
   if (!answer) throw new Error(`${source} did not answer. Check your connection and try again.`);
   if (answer.status === 429) {
-    const wait = answer.headers.get("Retry-After");
-    throw new Error(`${source} limits how often it can be asked. Try again ${wait ? `in ${wait} seconds` : "in a minute"}.`);
+    const minutes = Math.ceil(Number(answer.headers.get("Retry-After") ?? 60) / 60);
+    const wait = minutes > 90 ? `${Math.ceil(minutes / 60)} hours` : minutes > 1 ? `${minutes} minutes` : "a minute";
+    throw new Error(`${source} limits how often it can be asked. Try again in ${wait}.`);
   }
   if (!answer.ok) throw new Error(`${source} has no data for this request (${answer.status}).`);
   return answer;
