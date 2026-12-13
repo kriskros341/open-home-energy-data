@@ -60,6 +60,6 @@ The tested places are in [`data/tested_places`](../data/tested_places/README.md)
 - Prices are only for the 15 zones that SMARD.de shares under CC BY 4.0.
 - Borders of the price zones are simplified, so check the zone when your place is close to one. They come from [entsoe-py](https://github.com/EnergieID/entsoe-py), MIT licence.
 - *Settings for the pipeline* replaces `place.py`, `period.py`, `pv.py` and `weather.py`. Prices and the main tables in `reproduce` are made for Poland only.
-- Open-Meteo is free for non-commercial use and limits the number of requests. The app asks it only for downloads, so moving around the map does not use the limit.
+- Open-Meteo is free for non-commercial use and limits the number of requests. The app asks it only for downloads, so moving around the map does not use the limit. The limit is 10 000 requests a day for your IP address, and the form shows how many a download takes and how many are left. It counts only the downloads of the same browser, so other programs and devices at your address are not included.
 - The search knows towns with more than 1000 people. The list comes from [GeoNames](https://www.geonames.org), CC BY 4.0.
 - Heights come from [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) of Mapzen on AWS, and can differ by tens of metres in the mountains. You can type your own height in the form.

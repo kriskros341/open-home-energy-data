@@ -2,6 +2,7 @@ import { fetchIrradiance } from "./cams";
 import { addDays, DAY, earlierOf, laterOf } from "./dates";
 import type { Report, StepReport } from "./jobs";
 import { pvPower } from "./pv";
+import { count } from "./quota";
 import { DAY_AHEAD_MODEL, DAY_AHEAD_START, WEATHER_MODEL, WEATHER_START, type Panel, type Period } from "./settings";
 import { clockOf, rateCurrency, smardSeries } from "./zones";
 
@@ -26,10 +27,11 @@ export function yearsIn(period: Period, days = 0): number[] {
 export const HOUR = 3_600_000;
 export const QUARTER = HOUR / 4;
 
-export async function get(url: string, source: string, signal: AbortSignal): Promise<Response> {
+export async function get(url: string, source: string, signal: AbortSignal, inspect?: (answer: Response) => void): Promise<Response> {
   const answer = await fetch(url, { signal }).catch(() => null);
   signal.throwIfAborted();
   if (!answer) throw new Error(`${source} did not answer. Check your connection and try again.`);
+  inspect?.(answer);
   if (answer.status === 429) {
     const minutes = Math.ceil(Number(answer.headers.get("Retry-After") ?? 60) / 60);
     const wait = minutes > 90 ? `${Math.ceil(minutes / 60)} hours` : minutes > 1 ? `${minutes} minutes` : "a minute";
@@ -58,7 +60,7 @@ async function openMeteo(url: string, model: string, lat: number, lon: number, h
     // Without it Open-Meteo finds the height itself. It corrects the temperature to the height and
     // takes the grid cell with the closest one.
     if (height !== null) query.set("elevation", String(height));
-    const { hourly } = await (await get(`${url}?${query}`, "Open-Meteo", signal)).json();
+    const { hourly } = await (await get(`${url}?${query}`, "Open-Meteo", signal, count)).json();
     hourly.time.forEach((time: string, i: number) => {
       for (const name of names) series[name].set(Date.parse(`${time}Z`), hourly[name + suffix][i]);
     });

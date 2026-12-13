@@ -41,10 +41,11 @@ export interface JobPlan {
   detail?: string; // tells apart two jobs for one place
   same: string; // equal for two downloads of the same data
   steps: StepPlan[];
+  requests?: number; // to Open-Meteo
   run: (report: Report, signal: AbortSignal) => Promise<Result>;
 }
 
-export interface Job extends Omit<JobPlan, "steps"> {
+export interface Job extends Omit<JobPlan, "steps" | "requests"> {
   id: number;
   state: "queued" | "running" | "done" | "failed" | "stopped";
   steps: Step[];

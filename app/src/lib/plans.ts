@@ -1,10 +1,12 @@
 import { storedKey } from "./cams";
 import { datasetZip, type DatasetRequest } from "./dataset";
 import { PRICE_LICENCE, priceCsv, pvCsv, weatherCsv, yearsIn, type PriceRequest, type PvRequest, type WeatherRequest } from "./download";
-import { addDays, shortDate } from "./dates";
+import { addDays, laterOf, shortDate } from "./dates";
 import type { JobPlan, Report, Result, StepPlan } from "./jobs";
 import { compareWithPvgis, pvgisPeriod } from "./pvgis";
+import { requestsFor } from "./quota";
 import { DAY_AHEAD_START, WEATHER_END, WEATHER_START, type Panel, type Period } from "./settings";
+import { HOURLY } from "./synthetic";
 import { rateCurrency } from "./zones";
 
 interface Named {
@@ -39,6 +41,10 @@ const pvgisSteps = (period: Period): StepPlan[] => {
   return compared ? [years("pvgis", "Comparison", "PVGIS 6", yearsIn(compared).length)] : [];
 };
 
+const pvRequests = ({ start, end }: Period) => requestsFor(2, start, addDays(end, 1));
+const weatherRequests = (variables: number, { start, end }: Period) => requestsFor(variables, laterOf(start, WEATHER_START), addDays(end, 1));
+const forecastRequests = (variables: number, { start, end }: Period) => requestsFor(variables, laterOf(start, DAY_AHEAD_START), addDays(end, 1));
+
 type Pv = Awaited<ReturnType<typeof pvCsv>>;
 
 /** The PV is ready also when PVGIS does not answer. */
@@ -66,7 +72,7 @@ export function pvPlan({ name, file }: Named, request: Omit<PvRequest, "key">): 
   const { period, panel } = request;
   return {
     kind: "pv", place: name, period: shortPeriod(period), detail: describe(panel), same: samePv(request),
-    steps: [...pvSteps(period), ...pvgisSteps(period)],
+    steps: [...pvSteps(period), ...pvgisSteps(period)], requests: pvRequests(period),
     async run(report, signal) {
       const pv = await pvCsv({ key: userKey(), ...request }, report, signal);
       const summary = pvSummary(pv, period);
@@ -90,6 +96,7 @@ export function datasetPlan({ name, file }: Named, request: Omit<DatasetRequest,
       { id: "tables", label: "Tables", source: "in your browser", total: 1, unit: "" },
       ...pvgisSteps(period),
     ],
+    requests: pvRequests(period) + weatherRequests(HOURLY.length, { start: period.start, end }) + forecastRequests(HOURLY.length, { start: period.start, end }),
     async run(report, signal) {
       const { content, pv } = await datasetZip({ key: userKey(), name, ...request }, report, signal);
       return {
@@ -109,6 +116,7 @@ export function weatherPlan({ name, file }: Named, request: WeatherRequest): Job
       ...(measured ? [years("weather", "Weather", "ECMWF", from(WEATHER_START))] : []),
       ...(forecast ? [years("forecast", "Day-ahead forecast", "ECMWF", from(DAY_AHEAD_START))] : []),
     ],
+    requests: (measured ? weatherRequests(request.variables.length, period) : 0) + (forecast ? forecastRequests(request.variables.length, period) : 0),
     run: async (report, signal) => ({
       name: `${file}_weather_${fileDates(period)}.csv`, content: await weatherCsv(request, report, signal), type: CSV,
       summary: "The time is the start of the hour, in UTC.",

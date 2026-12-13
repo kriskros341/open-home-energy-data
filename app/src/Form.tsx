@@ -8,6 +8,7 @@ import { isActive, queue, save, useJobs, type JobPlan, type Kind } from "./lib/j
 import { datasetPlan, pricePlan, pvPlan, samePv, weatherPlan } from "./lib/plans";
 import type { Comparison } from "./lib/pvgis";
 import type { Quality } from "./lib/quality";
+import { DAILY, nextDay, useRequestsLeft } from "./lib/quota";
 import { bestView } from "./lib/satellite";
 import { DAY_AHEAD_START, DEFAULT_PANEL, DEFAULT_PERIOD, settingsZip, WEATHER_START, type Panel, type Period } from "./lib/settings";
 import type { Terrain } from "./lib/terrain";
@@ -146,6 +147,8 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
   }
   const ready = !problem && !needsKey;
   const next = ready ? plan() : null;
+  const requests = Math.ceil(next?.requests ?? 0);
+  const left = Math.floor(useRequestsLeft());
   const waiting = next !== null && jobs.some((job) => isActive(job) && job.kind === next.kind && job.same === next.same);
 
   const number = (key: keyof Panel) => (
@@ -276,6 +279,9 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
             {waiting ? "This is in the jobs" : { pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV", dataset: "Download the whole dataset" }[tab]}
           </button>
         )}
+        {requests > 0 && (requests <= left
+          ? <p className="hint">It takes about {requests.toLocaleString("en-GB")} of your {DAILY.toLocaleString("en-GB")} free requests a day to Open-Meteo. About {left.toLocaleString("en-GB")} are left, as counted in this browser.</p>
+          : <p className="problem" role="status">{left === 0 ? "Your free requests to Open-Meteo are used up for today." : `It takes about ${requests.toLocaleString("en-GB")} requests to Open-Meteo, and you have about ${left.toLocaleString("en-GB")} left today.`} You get new ones at {nextDay()}.</p>)}
         {solar && <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={downloadSettings}>
           Settings for the pipeline</button>}
         {status && <p role="status">{status}</p>}
