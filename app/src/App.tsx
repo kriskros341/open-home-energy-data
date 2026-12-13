@@ -109,7 +109,7 @@ export function App() {
       <footer className="foot">
         Data: CAMS and ERA5 (Copernicus), ECMWF through <a href="https://open-meteo.com/">Open-Meteo</a>,
         Bundesnetzagentur | <a href="https://www.smard.de/en">SMARD.de</a>, PVGIS 6 (European Commission), European Central
-        Bank, <a href="https://date.nager.at">Nager.Date</a>. Borders: Natural Earth.
+        Bank, <a href="https://date.nager.at">Nager.Date</a>. Borders: Natural Earth. Heights: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a> of Mapzen.
       </footer>
     </div>
   );
