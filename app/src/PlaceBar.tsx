@@ -1,20 +1,12 @@
 import { IconMapPin, IconSearch } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Country } from "./lib/countries";
+import { searchTowns, type Town } from "./lib/towns";
 
 export interface Place {
   lat: number;
   lon: number;
   name: string | null;
-}
-
-interface Found {
-  id: number;
-  name: string;
-  admin1?: string;
-  country?: string;
-  latitude: number;
-  longitude: number;
 }
 
 interface Props {
@@ -26,7 +18,7 @@ interface Props {
 
 export function PlaceBar({ place, country, elevation, onSelect }: Props) {
   const [text, setText] = useState("");
-  const [found, setFound] = useState<Found[] | null>(null);
+  const [found, setFound] = useState<Town[] | null>(null);
   const [message, setMessage] = useState("");
   const [lat, setLat] = useState("");
   const [lon, setLon] = useState("");
@@ -42,13 +34,11 @@ export function PlaceBar({ place, country, elevation, onSelect }: Props) {
     if (!text.trim()) return;
     setMessage("");
     try {
-      const answer = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&name=${encodeURIComponent(text.trim())}`);
-      if (!answer.ok) throw new Error();
-      const results: Found[] = (await answer.json()).results ?? [];
+      const results = await searchTowns(text);
       setFound(results);
-      if (!results.length) setMessage(`No place called “${text.trim()}”. Click the map instead.`);
+      if (!results.length) setMessage(`No town called “${text.trim()}” with more than 1000 people. Click the map instead.`);
     } catch {
-      setMessage("The search did not answer. Click the map instead.");
+      setMessage("The list of towns did not load. Try again or click the map instead.");
     }
   }
 
@@ -62,10 +52,10 @@ export function PlaceBar({ place, country, elevation, onSelect }: Props) {
     onSelect({ lat: y, lon: x, name: null });
   }
 
-  const choose = (f: Found) => {
+  const choose = (town: Town) => {
     setFound(null);
     setText("");
-    onSelect({ lat: Number(f.latitude.toFixed(3)), lon: Number(f.longitude.toFixed(3)), name: f.name });
+    onSelect({ lat: town.lat, lon: town.lon, name: town.name });
   };
 
   return (
@@ -82,10 +72,10 @@ export function PlaceBar({ place, country, elevation, onSelect }: Props) {
         <button type="submit" aria-label="Search"><IconSearch size={16} aria-hidden /></button>
         {found && found.length > 0 && (
           <ul className="found">
-            {found.map((f) => (
-              <li key={f.id}>
-                <button type="button" onClick={() => choose(f)}>
-                  <strong>{f.name}</strong> {[f.admin1, f.country].filter(Boolean).join(", ")}
+            {found.map((town) => (
+              <li key={`${town.name} ${town.lat} ${town.lon}`}>
+                <button type="button" onClick={() => choose(town)}>
+                  <strong>{town.name}</strong> {[town.region, town.country].filter(Boolean).join(", ")}
                 </button>
               </li>
             ))}
