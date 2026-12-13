@@ -33,7 +33,7 @@ Every download is a job with its own progress for each source. Jobs with PV run 
 1. Add your CAMS key as the secret `CAMS_KEY` in the settings of the repository.
 2. Open *Actions*, choose *Make datasets* and run it for all the places or for some of them.
 
-The zips are artifacts of the run and GitHub deletes them after 90 days. Choose the release to keep them. One place takes about half an hour or more, because CAMS takes one request at a time.
+The zips are artifacts of the run and GitHub deletes them after 90 days. Choose the release to keep them. One place takes about 12 minutes, and longer when CAMS has a queue. The places are made one after another.
 
 On your own computer the same is done by `CAMS_KEY=... node scripts/dataset.mjs Berlin out`.
 
