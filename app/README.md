@@ -1,0 +1,48 @@
+# App
+
+Pick a place on the map, see how good each source is there, and download the data for it.
+
+```bash
+npm install
+npm run dev
+```
+
+It needs [Node.js](https://nodejs.org) 22.12 or newer.
+
+| Tab | What you get |
+|---|---|
+| PV | CAMS2PV for your panel every 15 minutes, as CSV. It needs your own free key to CAMS, and the app explains how to get it |
+| Weather | hourly weather and real day-ahead forecasts, as CSV |
+| Prices | day-ahead prices with the exchange rate and holidays, as CSV |
+
+The columns have the same names and meaning as in [`data/gliwice`](../data/gliwice/README.md).
+
+*Settings for the pipeline* saves the files of [`common`](../common) with your place, period and panel. Unpack them in the main folder to run the [notebooks](../reproduce/README.md) for your place.
+
+## Hosting it
+
+[`app.yml`](../.github/workflows/app.yml) builds the app and publishes it on GitHub Pages after every push to `main` that changes it. `npm run build` makes a static site in `dist`. On GitHub Pages it needs no server of its own. The file server of CAMS answers only the pages of some domains, `github.io` among them, so another host has to pass on `/cams-files` as [`vite.config.ts`](vite.config.ts) does.
+
+## Your key
+
+The key stays in your browser. It is sent only to the Atmosphere Data Store, which gave it to you, and never to the server of the app.
+
+## How the quality is graded
+
+| Source | Limited when |
+|---|---|
+| Sunlight, CAMS | the satellite is more than $65^\circ$ from overhead, heights within 9 km differ by more than 300 m, or the period starts before the data |
+| Temperature and wind, ERA5 | heights within 25 km differ by more than 500 m |
+| Weather, ECMWF | heights within 9 km differ by more than 300 m, or the period starts before 2017 |
+| Day-ahead forecast, ECMWF | heights within 25 km differ by more than 500 m. When a part of the period is synthetic, also when the synthetic errors at the nearest tested place differ from the real ones by more than 10 % |
+| Day-ahead price | the country has several price zones and none is chosen |
+| Holidays and exchange rate | one of them is missing |
+| PV against PVGIS 6 | at the nearest tested place the energy differs by more than 5 %, or the correlation of days is below 0.95 |
+
+The tested places are in [`data/tested_places`](../data/tested_places/README.md) and drawn on the map. A place more than 300 km from all of them counts as not tested. These limits are our own choice.
+
+## Limits
+
+- Prices are only for the 15 zones that SMARD.de shares under CC BY 4.0.
+- *Settings for the pipeline* replaces `place.py`, `period.py`, `pv.py` and `weather.py`. Prices and the main tables in `reproduce` are made for Poland only.
+- Open-Meteo is free for non-commercial use and limits the number of requests.
