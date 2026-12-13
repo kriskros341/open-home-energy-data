@@ -2,8 +2,6 @@
 
 How well two methods of this dataset work away from Gliwice, in 42 places of 18 European countries. One row of `places.csv` is one place. The places form a regular grid, every 4 degrees of latitude and 5 degrees of longitude, and Gliwice is added for reference. Stockholm, Gotland, Brittany, Salento and Groningen fill gaps of the grid on the coasts.
 
-The PV columns are not filled yet. The comparison is still running.
-
 | Column | Unit | Description |
 |---|---|---|
 | `place` | | latitude and longitude of the point, or the name of an added place |
