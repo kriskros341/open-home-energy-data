@@ -12,6 +12,9 @@ interface Props {
   onChange: (day: string) => void;
 }
 
+// The keyboard of a phone would cover the calendar.
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+
 // The calendar works on local dates, the app on days without a time.
 const toDate = (day: string) => {
   const [year, month, date] = day.split("-").map(Number);
@@ -51,7 +54,7 @@ export function DateField({ label, value, min, max, range, onChange }: Props) {
       onKeyDown={(e) => { if (e.key === "Escape") { setText(null); setOpen(false); } }}>
       <label>
         <span>{label}</span>
-        <input type="text" autoComplete="off" spellCheck={false} value={text ?? shortDate(value)} aria-haspopup="dialog" aria-expanded={open}
+        <input type="text" inputMode={TOUCH ? "none" : undefined} autoComplete="off" spellCheck={false} value={text ?? shortDate(value)} aria-haspopup="dialog" aria-expanded={open}
           aria-invalid={text !== null && !parseDay(text)} onFocus={show} onClick={() => !open && show()}
           onChange={(e) => {
             setText(e.target.value);

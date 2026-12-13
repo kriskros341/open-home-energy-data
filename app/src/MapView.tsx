@@ -200,7 +200,7 @@ export function MapView({ place, onSelect }: Props) {
     if (overlay === "none") return;
     const layer = { sunlight, weather, prices }[overlay]().addTo(map.current!);
     if (overlay === "prices") map.current!.setView([54, 14], 4);
-    else map.current!.setView([20, 40], 2);
+    else map.current!.setView(map.current!.getSize().x < 520 ? [45, 20] : [20, 40], 2); // Europe on a phone
     const tests = overlay === "prices" ? null : testedPlaces(overlay).addTo(map.current!);
     return () => { layer.remove(); tests?.remove(); };
   }, [overlay]);
@@ -210,13 +210,13 @@ export function MapView({ place, onSelect }: Props) {
       <div className="map-tools">
         <fieldset className="switch">
           <legend>Show on the map</legend>
-          {([["none", "Place"], ["sunlight", "PV available"], ["weather", "Weather available"], ["prices", "Prices available"]] as const).map(([value, label]) => (
+          {([["none", "Place"], ["sunlight", "PV"], ["weather", "Weather"], ["prices", "Prices"]] as const).map(([value, label]) => (
             <label key={value}>
               <input type="radio" name="overlay" checked={overlay === value} onChange={() => {
                 setOverlay(value);
                 if (value === "none") map.current!.setView([place.lat, place.lon], 9);
               }} />
-              <span>{label}</span>
+              <span>{label}{value !== "none" && <i className="wide"> available</i>}</span>
             </label>
           ))}
         </fieldset>
