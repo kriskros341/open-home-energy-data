@@ -16,6 +16,10 @@ Weather, PV generation and electricity prices for simulating homes, with day-ahe
 |---|---|
 | ![Map of the price zones of Europe](figures/app_prices.webp) | ![Map of the tested places around Poland with the error of the synthetic forecast](figures/app_tested_places.webp) |
 
+Every download shows the progress of each source, and the next ones wait in a queue.
+
+<img src="figures/app_jobs.webp" width="375" alt="Two jobs of the app, one running with the progress of each source and one in the queue">
+
 The code and the details are in [`app`](app/README.md).
 
 ## About the dataset
