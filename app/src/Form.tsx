@@ -1,4 +1,3 @@
-import { IconClock, IconDownload, IconKey, IconSettingsDown } from "@tabler/icons-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MAX_YEARS, type KeyState } from "./lib/cams";
 import type { Country } from "./lib/countries";
@@ -182,7 +181,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
             The panel is crystalline silicon with free air behind it. How it reflects light and heats up
             follows <a href="https://doi.org/10.1016/j.solener.2021.12.044" target="_blank" rel="noreferrer">Kenny and Fiedler (2022)</a>.
           </p>
-          {camsKey && <button type="button" className="secondary" onClick={onKey}><IconKey size={18} aria-hidden />Change the CAMS key</button>}
+          {camsKey && <button type="button" className="secondary" onClick={onKey}>Change the CAMS key</button>}
         </>}
 
         {tab === "weather" && <>
@@ -232,18 +231,18 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
 
       <div className="submit">
         {problem && <p className="problem" role="status">{problem}</p>}
-        {needsKey && !problem && <p className="action" role="status"><IconKey size={18} aria-hidden />Action required. CAMS needs your own free key.</p>}
+        {needsKey && !problem && <p className="action" role="status">Action required. CAMS needs your own free key.</p>}
         {needsKey ? (
           <button type="button" className="primary" disabled={keyState === "checking"} onClick={onKey}>
-            <IconKey size={18} aria-hidden />{keyState === "checking" ? "Checking your CAMS key" : "Add your key or get one"}
+            {keyState === "checking" ? "Checking your CAMS key" : "Add your key or get one"}
           </button>
         ) : (
           <button type="submit" className="primary" disabled={waiting || problem !== null}>
-            {waiting ? <><IconClock size={18} aria-hidden />This is in the jobs</> : <><IconDownload size={18} aria-hidden />{{ pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV" }[tab]}</>}
+            {waiting ? "This is in the jobs" : { pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV" }[tab]}
           </button>
         )}
         {tab === "pv" && <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={downloadSettings}>
-          <IconSettingsDown size={18} aria-hidden />Settings for the pipeline</button>}
+          Settings for the pipeline</button>}
         {status && <p role="status">{status}</p>}
       </div>
     </form>

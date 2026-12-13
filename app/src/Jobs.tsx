@@ -1,18 +1,9 @@
-import {
-  IconAlertTriangle, IconCheck, IconClock, IconCloud, IconCoins, IconDownload, IconLoader2, IconPlayerStop,
-  IconRefresh, IconSolarPanel, IconX,
-} from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { isActive, queue, save, useJobs, type Job, type Kind, type Step } from "./lib/jobs";
 
-const KINDS: Record<Kind, { label: string; Icon: typeof IconCloud }> = {
-  pv: { label: "PV", Icon: IconSolarPanel },
-  weather: { label: "Weather", Icon: IconCloud },
-  prices: { label: "Prices", Icon: IconCoins },
-};
+const KINDS: Record<Kind, string> = { pv: "PV", weather: "Weather", prices: "Prices" };
 const STATES: Record<Job["state"], string> = {
   queued: "In the queue", running: "Running", done: "Saved", failed: "Failed", stopped: "Stopped" };
-const STEP_ICONS = { waiting: IconClock, active: IconLoader2, done: IconCheck, problem: IconAlertTriangle };
 
 const clock = (ms: number) => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -21,11 +12,9 @@ const clock = (ms: number) => {
 
 function StepRow({ step, now, over }: { step: Step; now: number; over: boolean }) {
   const { label, source, done, total, unit, state, note, since } = step;
-  const Icon = STEP_ICONS[state];
   const count = state === "waiting" ? (over ? "Not started" : "Waiting") : unit ? `${done} of ${total} ${unit}` : state === "done" ? "Ready" : "";
   return (
     <li className={`step ${state}${over ? " over" : ""}`}>
-      <Icon size={16} aria-hidden />
       <span className="step-name">{label} <em>{source}</em></span>
       <span className="step-count">{count}</span>
       <div className="bar" role="progressbar" aria-label={`${label}, ${source}`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
@@ -38,22 +27,20 @@ function StepRow({ step, now, over }: { step: Step; now: number; over: boolean }
 }
 
 function JobCard({ job, now }: { job: Job; now: number }) {
-  const { label, Icon } = KINDS[job.kind];
   const active = isActive(job);
   const { comparison } = job.result ?? {};
   const steps = job.state === "done" ? job.steps.filter((step) => step.state === "problem") : job.steps;
   return (
     <li className={`job ${job.state}`}>
       <header>
-        <Icon size={22} aria-hidden />
         <div>
-          <h3>{label}, {job.place}</h3>
+          <h3>{KINDS[job.kind]}, {job.place}</h3>
           <p>{job.period}</p>
           {job.detail && <p>{job.detail}</p>}
         </div>
         <span className="job-state" role="status">{STATES[job.state]}</span>
       </header>
-      {job.state === "queued" && <p>It starts after the {label} job before it.</p>}
+      {job.state === "queued" && <p>It starts after the job before it.</p>}
       {job.state !== "queued" && steps.length > 0 && <ul>{steps.map((step) => <StepRow key={step.id} step={step} now={now} over={!active} />)}</ul>}
       {job.result && <p>{job.result.summary}</p>}
       {comparison && <p>
@@ -62,10 +49,10 @@ function JobCard({ job, now }: { job: Job; now: number }) {
       </p>}
       {job.error && <p className="problem">{job.error} {job.link && <a href={job.link.href} target="_blank" rel="noreferrer">{job.link.text}</a>}</p>}
       <div className="job-buttons">
-        {active && <button type="button" className="secondary" onClick={() => queue.stop(job.id)}><IconPlayerStop size={16} aria-hidden />Stop</button>}
-        {job.result && <button type="button" className="secondary" onClick={() => save(job.result!.name, job.result!.csv, "text/csv")}><IconDownload size={16} aria-hidden />Save again</button>}
-        {(job.state === "failed" || job.state === "stopped") && <button type="button" className="secondary" onClick={() => queue.retry(job.id)}><IconRefresh size={16} aria-hidden />Try again</button>}
-        {!active && <button type="button" className="secondary" onClick={() => queue.remove(job.id)}><IconX size={16} aria-hidden />Remove</button>}
+        {active && <button type="button" className="secondary" onClick={() => queue.stop(job.id)}>Stop</button>}
+        {job.result && <button type="button" className="secondary" onClick={() => save(job.result!.name, job.result!.csv, "text/csv")}>Save again</button>}
+        {(job.state === "failed" || job.state === "stopped") && <button type="button" className="secondary" onClick={() => queue.retry(job.id)}>Try again</button>}
+        {!active && <button type="button" className="secondary" onClick={() => queue.remove(job.id)}>Remove</button>}
       </div>
     </li>
   );

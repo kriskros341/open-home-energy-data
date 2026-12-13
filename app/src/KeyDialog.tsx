@@ -1,4 +1,4 @@
-import { IconExternalLink, IconKey, IconShieldLock, IconTrash, IconX } from "@tabler/icons-react";
+import { IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ADS, ADS_PROFILE, ADS_TERMS, type KeyState } from "./lib/cams";
 
@@ -10,7 +10,7 @@ interface Props {
 }
 
 const Out = ({ href, children }: { href: string; children: string }) => (
-  <a href={href} target="_blank" rel="noreferrer">{children}<IconExternalLink size={15} aria-hidden /></a>
+  <a href={href} target="_blank" rel="noreferrer">{children}</a>
 );
 
 export function KeyDialog({ state, onSave, onRemove, onClose }: Props) {
@@ -44,8 +44,7 @@ export function KeyDialog({ state, onSave, onRemove, onClose }: Props) {
         <p>PV is calculated from the sunlight of CAMS. It is free, but everyone has to use their own key.</p>
 
         <p className="safe">
-          <IconShieldLock size={24} stroke={1.75} aria-hidden />
-          <span><b>Your key stays on this device.</b> Your browser uses it only to log in to the Atmosphere Data Store, the service that gave it to you. We never see it.</span>
+          <b>Your key stays on this device.</b> Your browser uses it only to log in to the Atmosphere Data Store, the service that gave it to you. We never see it.
         </p>
 
         <form onSubmit={save} noValidate>
@@ -60,8 +59,8 @@ export function KeyDialog({ state, onSave, onRemove, onClose }: Props) {
           </label>
           {problem && <p className="problem" role="alert">{problem}</p>}
           <div className="buttons">
-            <button type="submit" className="primary" disabled={checking}><IconKey size={18} aria-hidden />{checking ? "Checking the key" : "Check and save"}</button>
-            {state === "valid" && <button type="button" className="secondary" onClick={onRemove}><IconTrash size={18} aria-hidden />Remove the key</button>}
+            <button type="submit" className="primary" disabled={checking}>{checking ? "Checking the key" : "Check and save"}</button>
+            {state === "valid" && <button type="button" className="secondary" onClick={onRemove}>Remove the key</button>}
           </div>
           <p className="hint">If you do not remember it, the key is gone when you close the tab.</p>
         </form>
