@@ -143,7 +143,8 @@ async function result(url: string, key: string, year: string, report: StepReport
   const file = new URL((await ask(`${url}/results`, key, signal)).asset.value.href);
   // The finished file is public and needs no key. Its server answers only the pages of some domains,
   // github.io among them, so elsewhere it goes through `vite.config.ts`.
-  const answer = await fetch(location.hostname.endsWith(".github.io") ? file : `/cams-files${file.pathname}${file.search}`, { signal })
+  const direct = typeof location === "undefined" || location.hostname.endsWith(".github.io"); // no page in `scripts/dataset.mjs`
+  const answer = await fetch(direct ? file : `/cams-files${file.pathname}${file.search}`, { signal })
     .catch((error) => {
       if (signal.aborted) throw error;
       throw new Error("The file from CAMS could not be downloaded. Check your connection and try again.");

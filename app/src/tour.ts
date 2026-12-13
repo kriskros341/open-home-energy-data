@@ -9,7 +9,7 @@ const STEPS: DriveStep[] = [
   { element: ".map-frame", popover: { title: "Choose the place", description: "Click the map or drag the pin. You can also search for a town above the map.", side: "right" } },
   { element: ".map-tools", popover: { title: "See where there is data", description: "These views show where PV, weather and prices are available, and how well our methods did in the places we tested.", side: "bottom" } },
   { element: ".quality", popover: { title: "Check the quality", description: "Every source is graded for your place, with the reason next to it.", side: "top" } },
-  { element: ".form", popover: { title: "Choose what you need", description: "Set the period and the panel. <b>All</b> gives everything in one zip.<br><br>PV needs your own free key to CAMS. The app shows how to get one, and the key stays on this device.", side: "left" } },
+  { element: ".form", popover: { title: "Choose what you need", description: "Set the period and the panel. <b>All</b> gives everything in one zip, and the other tabs give single files.<br><br>PV needs your own free key to CAMS. The app shows how to get one, and the key stays on this device.", side: "left" } },
   { element: ".submit", popover: { title: "Download", description: "Each download becomes a job below this button, with the progress of every source. Sunlight takes minutes, so you can choose another place in the meantime.", side: "left" } },
 ];
 

@@ -11,10 +11,10 @@ It needs [Node.js](https://nodejs.org) 22.12 or newer.
 
 | Tab | What you get |
 |---|---|
+| All | the whole dataset of your place in one zip, with the hourly and the 15-minute table of [`data/gliwice`](../data/gliwice/README.md). Days before 7 March 2024 get synthetic weather forecasts. PV forecasts are not included, the [notebooks](../reproduce/forecasters/README.md) make them |
 | PV | CAMS2PV for your panel every 15 minutes, as CSV. It needs your own free key to CAMS, and the app explains how to get it |
 | Weather | hourly weather and real day-ahead forecasts, as CSV |
 | Prices | day-ahead prices with the exchange rate and holidays, as CSV |
-| All | the whole dataset of your place in one zip, with the hourly and the 15-minute table of [`data/gliwice`](../data/gliwice/README.md). Days before 7 March 2024 get synthetic weather forecasts. PV forecasts are not included, the [notebooks](../reproduce/forecasters/README.md) make them |
 
 The columns have the same names and meaning as in [`data/gliwice`](../data/gliwice/README.md).
 
@@ -25,6 +25,17 @@ Every download is a job with its own progress for each source. Jobs with PV run 
 ## Hosting it
 
 [`app.yml`](../.github/workflows/app.yml) builds the app and publishes it on GitHub Pages after every push to `main` that changes it. `npm run build` makes a static site in `dist`. On GitHub Pages it needs no server of its own. The file server of CAMS answers only the pages of some domains, `github.io` among them, so another host has to pass on `/cams-files` as [`vite.config.ts`](vite.config.ts) does.
+
+## Datasets of many places
+
+[`datasets.yml`](../.github/workflows/datasets.yml) makes the dataset of every place in [`data/places.json`](../data/places.json) with the code of the app. There is one place for each price zone with open prices, apart from Poland, which has [Gliwice](../data/gliwice/README.md).
+
+1. Add your CAMS key as the secret `CAMS_KEY` in the settings of the repository.
+2. Open *Actions*, choose *Make datasets* and run it for all the places or for some of them.
+
+The zips are artifacts of the run and GitHub deletes them after 90 days. Choose the release to keep them. One place takes about half an hour or more, because CAMS takes one request at a time.
+
+On your own computer the same is done by `CAMS_KEY=... node scripts/dataset.mjs Berlin out`.
 
 ## Your key
 

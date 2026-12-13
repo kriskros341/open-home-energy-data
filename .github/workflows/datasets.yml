@@ -1,0 +1,88 @@
+# Makes the datasets of the places in data/places.json with the code of the app. It is started by hand in
+# the Actions tab and needs the secret CAMS_KEY, a key to the Atmosphere Data Store.
+name: Make datasets
+
+on:
+  workflow_dispatch:
+    inputs:
+      places:
+        description: Names from data/places.json with commas between them, or all
+        default: all
+      release:
+        description: Also publish the files as a release. Artifacts are deleted after 90 days
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cams # one request of a key at a time
+
+jobs:
+  choose:
+    runs-on: ubuntu-latest
+    outputs:
+      places: ${{ steps.places.outputs.places }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: places
+        env:
+          WANTED: ${{ inputs.places }}
+        run: |
+          node -e '
+            const names = JSON.parse(require("fs").readFileSync("data/places.json")).map((place) => place.name);
+            const wanted = process.env.WANTED.trim() === "all" ? names : process.env.WANTED.split(",").map((name) => name.trim());
+            const unknown = wanted.filter((name) => !names.includes(name));
+            if (unknown.length) throw new Error(`data/places.json has no ${unknown}`);
+            console.log(`places=${JSON.stringify(wanted)}`);
+          ' >> "$GITHUB_OUTPUT"
+
+  dataset:
+    needs: choose
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # CAMS takes one request of a key at a time
+      matrix:
+        place: ${{ fromJSON(needs.choose.outputs.places) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: node scripts/dataset.mjs "$PLACE" ../out
+        working-directory: app
+        env:
+          PLACE: ${{ matrix.place }}
+          CAMS_KEY: ${{ secrets.CAMS_KEY }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.place }}
+          path: out/*.zip
+          compression-level: 0 # it is a zip already
+          if-no-files-found: error
+
+  release:
+    if: inputs.release
+    needs: dataset
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="datasets-$(date -u +%Y-%m-%d)"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Datasets of places, $(date -u +%Y-%m-%d)" \
+            --notes "One zip for each place. The README inside lists the settings and the sources to cite." out/*.zip

@@ -1,0 +1,16 @@
+[
+  { "name": "Vienna", "lat": 48.208, "lon": 16.373 },
+  { "name": "Brussels", "lat": 50.847, "lon": 4.352 },
+  { "name": "Zurich", "lat": 47.377, "lon": 8.541 },
+  { "name": "Prague", "lat": 50.088, "lon": 14.42 },
+  { "name": "Berlin", "lat": 52.52, "lon": 13.405 },
+  { "name": "Aarhus", "lat": 56.157, "lon": 10.211 },
+  { "name": "Copenhagen", "lat": 55.676, "lon": 12.568 },
+  { "name": "Paris", "lat": 48.857, "lon": 2.352 },
+  { "name": "Budapest", "lat": 47.498, "lon": 19.04 },
+  { "name": "Milan", "lat": 45.464, "lon": 9.19 },
+  { "name": "Amsterdam", "lat": 52.368, "lon": 4.904 },
+  { "name": "Kristiansand", "lat": 58.147, "lon": 7.996 },
+  { "name": "Malmö", "lat": 55.605, "lon": 13.004 },
+  { "name": "Ljubljana", "lat": 46.057, "lon": 14.506 }
+]

@@ -15,8 +15,8 @@ import { isOpen, rateCurrency } from "./lib/zones";
 import type { Place } from "./PlaceBar";
 
 const TABS: { id: Kind; label: string }[] = [
-  { id: "pv", label: "PV" }, { id: "weather", label: "Weather" }, { id: "prices", label: "Prices" },
-  { id: "dataset", label: "All" }];
+  { id: "dataset", label: "All" }, { id: "pv", label: "PV" }, { id: "weather", label: "Weather" },
+  { id: "prices", label: "Prices" }];
 
 interface Props {
   place: Place;
@@ -65,7 +65,7 @@ function Check({ checked, onChange, disabled, children }: { checked: boolean; on
 }
 
 export function Form({ place, country, terrain, period, onPeriod, zones, zone, onZone, qualities, height, onHeight, onComparison, camsKey, keyState, onKey }: Props) {
-  const [tab, setTab] = useState<Kind>("pv");
+  const [tab, setTab] = useState<Kind>("dataset");
   const [panel, setPanel] = useState(() =>
     Object.fromEntries(Object.entries(DEFAULT_PANEL).map(([k, v]) => [k, String(v)])) as Record<keyof Panel, string>);
   const [variables, setVariables] = useState<WeatherVariable[]>(WEATHER_VARIABLES.map((v) => v.column));
@@ -83,7 +83,7 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
   const priced = zones.some(isOpen);
 
   useEffect(() => {
-    if (tab === "prices" && !priced) setTab("pv");
+    if (tab === "prices" && !priced) setTab("dataset");
   }, [tab, priced]);
 
   const currency = rateCurrency(country?.code);

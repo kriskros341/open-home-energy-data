@@ -1,12 +1,32 @@
 # Open home energy dataset
 
+Weather, PV generation and electricity prices for simulating homes, with day-ahead forecasts. Choose a place on the map and download its data. There is nothing to install.
+
+**[Open the app](https://kriskros341.github.io/open-home-energy-dataset/)**
+
+[![The app with a map, the quality of the sources and the form](figures/app.webp)](https://kriskros341.github.io/open-home-energy-dataset/)
+
+- PV, weather and prices can be downloaded one by one, or all together as a dataset like the one in this repository.
+- Every source is graded for your place, so you know what to trust.
+- PV needs your own free key to CAMS. The app shows how to get it, and the key stays on your device.
+- Weather covers the whole world. PV covers Europe, Africa, Asia and Australia. Prices cover 15 European price zones with an open licence.
+- PV forecasts are not in the app. The notebooks in [`reproduce`](reproduce/README.md) make them.
+
+| Where prices are available | How well synthetic forecasts work nearby |
+|---|---|
+| ![Map of the price zones of Europe](figures/app_prices.webp) | ![Map of the tested places around Poland with the error of the synthetic forecast](figures/app_tested_places.webp) |
+
+The code and the details are in [`app`](app/README.md).
+
+## About the dataset
+
 This dataset repository contains weather, PV generation and day-ahead electricity prices for simulating homes, together with the day-ahead forecasts of the weather and the PV.
 
 This is purpose made for modelling problems of photovoltaic energy management with regard to day-ahead forecast error on 15 minute time step. All the parts of the pipeline come with clear and permissive licensing, either free or requiring citation.
 
 Shorter time steps lower the cost of a home with PV and a battery ([Elkazaz et al. 2020](https://doi.org/10.1016/j.apenergy.2020.115118)).
 
-## How to use the data
+## Ready made data
 
 You can fetch ready made artifacts from [`data`](data) folder. It is made for the configuration below.
 
@@ -46,6 +66,7 @@ This is data collection part of my FES-FD thesis
 
 | Folder | Content |
 |---|---|
+| [`app`](app) | the app, which makes the data for any place in the browser |
 | [`data`](data) | the dataset, in hourly and in 15-minute slots, one folder for each place |
 | [`reproduce`](reproduce) | how each part was made |
 | [`common`](common) | the place and the settings that `reproduce` and `analysis` share |
