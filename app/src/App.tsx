@@ -13,6 +13,7 @@ import { zonesAt } from "./lib/zones";
 import { MapView } from "./MapView";
 import { PlaceBar, type Place } from "./PlaceBar";
 import { SourceQuality } from "./SourceQuality";
+import { startTour, tourSeen } from "./tour";
 
 export function App() {
   const [place, setPlace] = useState<Place>({ ...DEFAULT_PLACE, name: "Gliwice" });
@@ -27,6 +28,10 @@ export function App() {
   const [camsKey, setCamsKey] = useState(storedKey);
   const [keyState, setKeyState] = useState<KeyState>(camsKey ? "checking" : "none");
   const [keyOpen, setKeyOpen] = useState(false);
+
+  useEffect(() => {
+    if (!tourSeen()) startTour();
+  }, []);
 
   useEffect(() => {
     const key = storedKey();
@@ -84,6 +89,7 @@ export function App() {
       <header className="top">
         <h1>Open home energy data</h1>
         <p>PV, weather and prices for a home anywhere on the map</p>
+        <button type="button" className="secondary" onClick={startTour}>Show me around</button>
       </header>
       <main className="layout">
         <div className="left">

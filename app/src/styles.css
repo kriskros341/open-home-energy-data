@@ -111,6 +111,14 @@ select:disabled { background: var(--ground); color: var(--muted); }
 @keyframes turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .waiting .grade svg { animation: none; } }
 
+.top .secondary { margin-left: auto; align-self: center; }
+.driver-popover.tour { max-width: 340px; padding: 18px; border-radius: 10px; color: var(--ink); font: inherit; }
+.tour .driver-popover-title { font: 600 1.1rem/1.35 system-ui, "Segoe UI", Roboto, sans-serif; }
+.tour .driver-popover-description { font: inherit; margin-top: 6px; }
+.tour .driver-popover-progress-text { color: var(--muted); font-size: 0.87rem; }
+.tour .driver-popover-footer button { padding: 6px 12px; border: 1px solid #b9bec2; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; text-shadow: none; }
+.tour .driver-popover-footer .driver-popover-next-btn { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 600; }
+.tour .driver-popover-footer .skip { border-color: transparent; color: var(--muted); }
 .right { display: grid; gap: 16px; align-content: start; }
 .form { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); flex: none; }
