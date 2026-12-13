@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { DateField } from "./DateField";
 import { MAX_YEARS, type KeyState } from "./lib/cams";
 import type { Country } from "./lib/countries";
-import { daysAgo, laterOf, longDate } from "./lib/dates";
+import { addDays, daysAgo, earlierOf, laterOf, longDate } from "./lib/dates";
 import { WEATHER_VARIABLES, type WeatherVariable } from "./lib/download";
 import { isActive, queue, save, useJobs, type JobPlan, type Kind } from "./lib/jobs";
 import { pricePlan, pvPlan, samePv, weatherPlan } from "./lib/plans";
 import type { Comparison } from "./lib/pvgis";
 import type { Quality } from "./lib/quality";
 import { bestView } from "./lib/satellite";
-import { DAY_AHEAD_START, DEFAULT_PANEL, settingsZip, WEATHER_START, type Panel, type Period } from "./lib/settings";
+import { DAY_AHEAD_START, DEFAULT_PANEL, DEFAULT_PERIOD, settingsZip, WEATHER_START, type Panel, type Period } from "./lib/settings";
 import type { Terrain } from "./lib/terrain";
 import { isOpen, rateCurrency } from "./lib/zones";
 import type { Place } from "./PlaceBar";
@@ -41,6 +42,14 @@ const NUMBERS: Record<keyof Panel, { label: string; unit: string; min: number; m
   azimuth: { label: "Direction, 180 is south", unit: "°", min: 0, max: 359, step: 1 },
   albedo: { label: "Ground albedo", unit: "", min: 0, max: 1, step: 0.05 },
 };
+
+const thisYear = Number(daysAgo(0).slice(0, 4));
+const yearPeriod = (year: number): Period => ({ start: `${year}-01-01`, end: `${year}-12-31` });
+const QUICK: { label: string; period: Period }[] = [
+  ...[thisYear - 2, thisYear - 1].map((year) => ({ label: String(year), period: yearPeriod(year) })),
+  { label: "Last 12 months", period: { start: addDays(daysAgo(7), -364), end: daysAgo(7) } },
+  { label: "2020 to now", period: { start: DEFAULT_PERIOD.start, end: daysAgo(7) } },
+];
 
 const LOWEST = -430; // m, the shore of the Dead Sea
 const HIGHEST = 8850;
@@ -156,10 +165,18 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
       </div>
       <div id="options" role="tabpanel" aria-labelledby={`tab-${tab}`} className="options">
         <div className="pair">
-          <label className="field"><span>First day</span>
-            <input type="date" value={period.start} min={earliest} max={latest} onChange={(e) => onPeriod({ ...period, start: e.target.value })} /></label>
-          <label className="field"><span>Last day</span>
-            <input type="date" value={period.end} min={laterOf(earliest, period.start)} max={latest} onChange={(e) => onPeriod({ ...period, end: e.target.value })} /></label>
+          <DateField label="First day" value={period.start} min={earliest} max={latest} range={period}
+            onChange={(start) => onPeriod({ start, end: laterOf(start, period.end) })} />
+          <DateField label="Last day" value={period.end} min={earliest} max={latest} range={period}
+            onChange={(end) => onPeriod({ start: earlierOf(period.start, end), end })} />
+        </div>
+        <div className="quick" role="group" aria-label="Common periods">
+          {QUICK.map(({ label, period: { start, end } }) => {
+            const chosen = { start: laterOf(start, earliest), end: earlierOf(end, latest) };
+            return (
+              <button key={label} type="button" aria-pressed={period.start === chosen.start && period.end === chosen.end} onClick={() => onPeriod(chosen)}>{label}</button>
+            );
+          })}
         </div>
 
         {tab !== "prices" && (

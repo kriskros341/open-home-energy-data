@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { countryAt } from "./countries";
+import { parseDay } from "./dates";
 import { bestView, viewRadius } from "./satellite";
 import { assess, type Site } from "./quality";
 import { DEFAULT_PANEL, DEFAULT_PERIOD, DEFAULT_PLACE, settingsFiles } from "./settings";
@@ -66,4 +67,9 @@ test("a cell on the map holds the points nearest to its tested place", () => {
     }
   }
   expect(Math.max(...cells("syntheticDay", true).flatMap(({ ring }) => ring.map(([lat]) => lat)))).toBeCloseTo(66, 5);
+});
+
+test("days as people type them", () => {
+  for (const text of ["2024-06-01", "1 Jun 2024", "1 june 2024", "01.06.2024", "1/6/2024"]) expect(parseDay(text)).toBe("2024-06-01");
+  for (const text of ["", "2024", "31 Feb 2024", "1 foo 2024", "2024-13-01"]) expect(parseDay(text)).toBeNull();
 });

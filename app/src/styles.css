@@ -122,6 +122,21 @@ select:disabled { background: var(--ground); color: var(--muted); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field > span:first-child, .options legend { font-weight: 550; font-size: 0.92rem; }
+.date { position: relative; }
+.date label { display: grid; gap: 4px; }
+.date label > span { font-weight: 550; font-size: 0.92rem; }
+.calendar { position: absolute; z-index: 1200; top: calc(100% + 6px); left: 0; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px #0003; }
+.calendar .rdp-root { --rdp-accent-color: var(--blue); --rdp-accent-background-color: #e2eff7; --rdp-day-height: 36px; --rdp-day-width: 38px; --rdp-day_button-height: 34px; --rdp-day_button-width: 36px; --rdp-day_button-border-radius: 6px; --rdp-nav-height: 2.4rem; }
+.date + .date .calendar { left: auto; right: 0; }
+.calendar .rdp-selected { font-size: inherit; }
+.calendar .rdp-selected .rdp-day_button { background: var(--blue); border-color: var(--blue); color: #fff; }
+.calendar .chosen:not(.rdp-selected, .rdp-outside) { background: #e2eff7; }
+.calendar .rdp-dropdowns { font-size: 1rem; }
+.calendar .rdp-dropdown { background: #fff; }
+.quick { display: flex; flex-wrap: wrap; gap: 5px; margin-top: -4px; }
+.quick button { padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 0.87rem; }
+.quick button:hover { border-color: var(--blue); color: var(--blue-dark); }
+.quick button[aria-pressed="true"] { border-color: var(--blue); background: #e2eff7; color: var(--blue-dark); }
 .with-unit { display: flex; align-items: center; gap: 6px; }
 .with-unit em { flex: none; font-size: 0.87rem; }
 .options legend { margin-bottom: 4px; padding: 0; }
