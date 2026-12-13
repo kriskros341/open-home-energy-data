@@ -4,7 +4,8 @@ weather against the real one. The measures are those of `analysis/PVGIS_from_CAM
 `analysis/weather_day_ahead`.
 
 The places are the points of a regular grid where every source of the dataset has data, so on land, in
-a bidding zone of Energy-Charts and seen by the satellites of CAMS. Gliwice is added for reference.
+a bidding zone of Energy-Charts and seen by the satellites of CAMS. Gliwice is added for reference, and
+five places fill gaps that the grid leaves on the coasts.
 
     .venv/bin/python analysis/grid_of_places/main.py
 
@@ -39,6 +40,8 @@ GRID = """
 50,17.5,CZ 50,22.5,PL 54,-7.5,IE 54,12.5,DE 54,17.5,PL 54,22.5,PL 58,7.5,NO 58,12.5,SE 58,27.5,EE
 62,7.5,NO 62,12.5,SE 62,17.5,SE 62,22.5,FI 62,27.5,FI 66,12.5,NO 66,17.5,SE 66,22.5,SE 66,27.5,FI
 """
+COASTS = {"stockholm": (59.33, 18.07, "SE"), "gotland": (57.5, 18.5, "SE"), "brittany": (48.2, -3.0, "FR"),
+          "salento": (40.4, 18.0, "IT"), "groningen": (53.2, 6.6, "NL")}
 
 
 def get(url: str, params: dict) -> dict:
@@ -76,14 +79,16 @@ def read(path: Path) -> pd.DataFrame:
 
 
 def places() -> dict[str, tuple[str, Place]]:
-    points = [(float(lat), float(lon), code) for lat, lon, code in (p.split(",") for p in GRID.split())]
+    grid = [(float(lat), float(lon), code) for lat, lon, code in (p.split(",") for p in GRID.split())]
+    points = {f"{lat:g}_{lon:g}": (lat, lon, code) for lat, lon, code in grid} | COASTS
     path = DATA / "elevation.csv"
     if not path.exists():
         heights = get("https://api.open-meteo.com/v1/elevation", {
-            "latitude": ",".join(str(p[0]) for p in points), "longitude": ",".join(str(p[1]) for p in points)})
-        pd.Series(heights["elevation"], name="elevation").to_csv(path)
-    heights = pd.read_csv(path)["elevation"]
-    found = {f"{lat:g}_{lon:g}": (code, Place(lat, lon, height)) for (lat, lon, code), height in zip(points, heights)}
+            "latitude": ",".join(str(p[0]) for p in points.values()),
+            "longitude": ",".join(str(p[1]) for p in points.values())})
+        pd.Series(heights["elevation"], index=list(points), name="elevation").to_csv(path)
+    heights = pd.read_csv(path, index_col=0)["elevation"]
+    found = {name: (code, Place(lat, lon, heights[name])) for name, (lat, lon, code) in points.items()}
     return {"gliwice": ("PL", Place(gliwice.LATITUDE, gliwice.LONGITUDE, gliwice.ELEVATION)), **found}
 
 
