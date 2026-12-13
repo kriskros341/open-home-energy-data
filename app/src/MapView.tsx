@@ -1,20 +1,19 @@
 import { IconMapPinFilled, IconMinus, IconPlus, IconStack2 } from "@tabler/icons-react";
-import { geoCircle } from "d3-geo";
-import type { Feature } from "geojson";
+import { geoArea, geoCentroid, geoCircle } from "d3-geo";
 import L from "leaflet";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { COUNTRIES } from "./lib/countries";
 import { POLAR_CIRCLE } from "./lib/quality";
 import { LOW_VIEW, SATELLITES, VIEW_LIMIT, viewRadius } from "./lib/satellite";
 import { forecastAgrees, forecastGaps, pvAgrees, type TestedPlace } from "./lib/tests";
 import { cells } from "./lib/voronoi";
-import { isOpen, zonesAt } from "./lib/zones";
+import { ZONE_SHAPES, type ZoneShape } from "./lib/zoneShapes";
 import type { Place } from "./PlaceBar";
 
 const GREEN = "#009E73";
 const ORANGE = "#E69F00";
 const BLUE = "#0072B2";
+const GREY = "#6b7176";
 
 type Overlay = "none" | "sunlight" | "weather" | "prices";
 
@@ -31,7 +30,7 @@ const LEGENDS: Record<Overlay, { colour: string; text: string }[]> = {
   ],
   prices: [
     { colour: GREEN, text: "Available" },
-    { colour: ORANGE, text: "Only in some price zones" },
+    { colour: GREY, text: "Private use only, so not in the app" },
     { colour: "transparent", text: "No prices" },
   ],
 };
@@ -61,20 +60,28 @@ function weather(): L.LayerGroup {
   return L.layerGroup([band(-POLAR_CIRCLE, POLAR_CIRCLE, GREEN), band(POLAR_CIRCLE, 85.05, ORANGE), band(-85.05, -POLAR_CIRCLE, ORANGE)]);
 }
 
-/** The parts of a country far from Europe have no prices, so they are not coloured. */
+const areaName = (text: string) => L.divIcon({ className: "area-label", iconSize: [0, 0], html: `<span>${text}</span>` });
+
+/** The middle of the largest part, so that the name is not in the sea between islands. */
+function middle({ geometry }: ZoneShape): [number, number] {
+  const parts = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const polygons = parts.map((coordinates) => ({ type: "Polygon" as const, coordinates }));
+  const [lon, lat] = geoCentroid(polygons.sort((a, b) => geoArea(b) - geoArea(a))[0]);
+  return [lat, lon];
+}
+
+/** Germany and Luxembourg are one zone, so its name is written once. */
 function prices(): L.LayerGroup {
-  const european = COUNTRIES.filter((c) => zonesAt(c.properties.code, 50, 10).some(isOpen)).map((country): Feature => {
-    const parts = country.geometry.type === "Polygon" ? [country.geometry.coordinates] : country.geometry.coordinates;
-    const coordinates = parts.filter(([[[lon, lat]]]) => zonesAt(country.properties.code, lat, lon).length);
-    return { type: "Feature", properties: country.properties, geometry: { type: "MultiPolygon", coordinates } };
+  const layers = ZONE_SHAPES.map((shape) => {
+    const { zone, open } = shape.properties;
+    return L.geoJSON(shape, {
+      style: { color: "#fff", weight: 1.5, fillOpacity: open ? 0.45 : 0.35, fillColor: open ? GREEN : GREY, className: "area" },
+    }).bindTooltip(`<b>${zone}</b><br>${open ? "Prices available" : "Private use only, so not in the app"}`, { sticky: true });
   });
-  return L.geoJSON(european, {
-    interactive: false,
-    style: (shape) => ({
-      color: "#fff", weight: 1, fillOpacity: 0.35,
-      fillColor: zonesAt(shape!.properties.code, 50, 10).every(isOpen) ? GREEN : ORANGE,
-    }),
-  });
+  const bySize = ZONE_SHAPES.toSorted((a, b) => geoArea(b) - geoArea(a));
+  const named = bySize.filter((shape, i) => bySize.findIndex((other) => other.properties.zone === shape.properties.zone) === i);
+  return L.layerGroup([...layers, ...named.map((shape) =>
+    L.marker(middle(shape), { interactive: false, keyboard: false, icon: areaName(shape.properties.zone) }))]);
 }
 
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)} %`;
@@ -156,7 +163,7 @@ export function MapView({ place, onSelect }: Props) {
     view.on("mouseout", () => setCursor(null));
     // Labels of the grid make sense only where the cells are visible.
     view.on("zoomend", () => box.current?.classList.toggle("far", view.getZoom() < 8));
-    view.on("zoomend", () => box.current?.classList.toggle("world", view.getZoom() < 5));
+    view.on("zoomend", () => box.current?.classList.toggle("world", view.getZoom() < 4));
     const resize = new ResizeObserver(() => view.invalidateSize());
     resize.observe(box.current!);
     return () => {

@@ -6,6 +6,7 @@ import { assess, type Site } from "./quality";
 import { DEFAULT_PANEL, DEFAULT_PERIOD, DEFAULT_PLACE, settingsFiles } from "./settings";
 import { NEAR, nearestTest, TESTED } from "./tests";
 import { cells } from "./voronoi";
+import { zoneAt } from "./zoneShapes";
 import { zonesAt } from "./zones";
 
 const site = (lat: number, lon: number, more: Partial<Site> = {}): Site => {
@@ -49,7 +50,7 @@ test("grades", () => {
   expect(grades(site(DEFAULT_PLACE.lat, DEFAULT_PLACE.lon, { camsKey: "none" })).irradiance).toBe("action");
   expect(grades(site(40.7, -74, { camsKey: "none" })).irradiance).toBe("none"); // a key would not help
   expect(grades(site(40.7, -74))).toMatchObject({ irradiance: "none", price: "none", checks: "none", weather: "good" });
-  expect(grades(site(41.9, 12.5)).price).toBe("limited"); // Rome, the zone is not chosen
+  expect(grades(site(41.9, 12.5)).price).toBe("limited"); // Rome, when the zone is not known
   expect(grades(site(46.0, 7.7, { terrain: { elevation: 1600, spread9km: 2500, spread25km: 3500 } }))).toMatchObject({
     irradiance: "limited", temperature: "limited", weather: "limited" });
 });
@@ -67,6 +68,19 @@ test("a cell on the map holds the points nearest to its tested place", () => {
     }
   }
   expect(Math.max(...cells("syntheticDay", true).flatMap(({ ring }) => ring.map(([lat]) => lat)))).toBeCloseTo(66, 5);
+});
+
+test("the zone of a place", () => {
+  const at = (code: string, lat: number, lon: number) => zoneAt(zonesAt(code, lat, lon), lat, lon);
+  expect(at("PL", 50.29, 18.66)).toBe("PL");
+  expect(at("SE", 59.33, 18.07)).toBe("SE3"); // Stockholm
+  expect(at("SE", 55.6, 13.0)).toBe("SE4"); // Malmö
+  expect(at("NO", 58.15, 8.0)).toBe("NO2"); // Kristiansand
+  expect(at("DK", 56.16, 10.0)).toBe("DK1"); // Aarhus
+  expect(at("DK", 55.68, 12.4)).toBe("DK2"); // Copenhagen
+  expect(at("IT", 45.46, 9.19)).toBe("IT-North"); // Milan
+  expect(at("IT", 41.9, 12.5)).toBe("IT-Centre-South"); // Rome
+  expect(at("US", 40.7, -74)).toBeNull();
 });
 
 test("days as people type them", () => {

@@ -37,7 +37,7 @@ The key stays in your browser. It is sent only to the Atmosphere Data Store, whi
 | Temperature and wind, ERA5 | heights within 25 km differ by more than 500 m |
 | Weather, ECMWF | heights within 9 km differ by more than 300 m, or the period starts before 2017 |
 | Day-ahead forecast, ECMWF | heights within 25 km differ by more than 500 m. When a part of the period is synthetic, also when the synthetic errors at the nearest tested place differ from the real ones by more than 10 % |
-| Day-ahead price | the country has several price zones and none is chosen |
+| Day-ahead price | the country has several price zones and the app can not tell which one the place is in |
 | Holidays and exchange rate | one of them is missing |
 | PV against PVGIS 6 | at the nearest tested place the energy differs by more than 5 %, or the correlation of days is below 0.95 |
 
@@ -46,5 +46,6 @@ The tested places are in [`data/tested_places`](../data/tested_places/README.md)
 ## Limits
 
 - Prices are only for the 15 zones that SMARD.de shares under CC BY 4.0.
+- Borders of the price zones are simplified, so check the zone when your place is close to one. They come from [entsoe-py](https://github.com/EnergieID/entsoe-py), MIT licence.
 - *Settings for the pipeline* replaces `place.py`, `period.py`, `pv.py` and `weather.py`. Prices and the main tables in `reproduce` are made for Poland only.
 - Open-Meteo is free for non-commercial use and limits the number of requests.

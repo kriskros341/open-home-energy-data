@@ -8,6 +8,7 @@ import type { Comparison } from "./lib/pvgis";
 import { assess } from "./lib/quality";
 import { DEFAULT_PERIOD, DEFAULT_PLACE } from "./lib/settings";
 import { fetchTerrain, type Terrain } from "./lib/terrain";
+import { zoneAt } from "./lib/zoneShapes";
 import { zonesAt } from "./lib/zones";
 import { MapView } from "./MapView";
 import { PlaceBar, type Place } from "./PlaceBar";
@@ -66,6 +67,7 @@ export function App() {
     setTerrain(null);
     setTerrainFailed(false);
     setHeight(null);
+    setZoneChoice(null);
     fetchTerrain(place.lat, place.lon, control.signal).then(setTerrain)
       .catch(() => control.signal.aborted || setTerrainFailed(true));
     return () => control.abort();
@@ -73,7 +75,8 @@ export function App() {
 
   const country = useMemo(() => countryAt(place.lat, place.lon), [place]);
   const zones = zonesAt(country?.code, place.lat, place.lon);
-  const zone = zones.length === 1 ? zones[0] : zones.find((z) => z === zoneChoice) ?? null;
+  const zoneHere = useMemo(() => zoneAt(zonesAt(country?.code, place.lat, place.lon), place.lat, place.lon), [country, place]);
+  const zone = zones.find((z) => z === zoneChoice) ?? zoneHere;
   const qualities = assess({ ...place, country, terrain, terrainFailed, period, zones, zone, camsKey: keyState, height, comparison }, holidayCountries);
 
   return (
