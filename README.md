@@ -1,16 +1,28 @@
 # Open home energy data
 
-Weather, PV generation and electricity prices for simulating homes, with day-ahead forecasts. Choose a place on the map and download its data. There is nothing to install.
+**Weather, PV generation and day-ahead electricity prices for a home at the place you choose, with day-ahead forecasts. Made in your browser: nothing to install and no code to run.**
 
-**[Open the app](https://kriskros341.github.io/open-home-energy-data/)**
+## [Open the app →](https://kriskros341.github.io/open-home-energy-data/)
 
 [![The app with a map, the quality of the sources and the form](figures/app.webp)](https://kriskros341.github.io/open-home-energy-data/)
 
-- PV, weather and prices can be downloaded one by one, or all together as a dataset like the one in this repository.
-- Every source is graded for your place, so you know what to trust.
-- PV needs your own free key to CAMS. The app shows how to get it, and the key stays on your device.
-- Weather covers the whole world. PV covers Europe, Africa, Asia and Australia. Prices cover 15 European price zones with an open licence.
-- PV forecasts are not in the app. The notebooks in [`reproduce`](reproduce/README.md) make them.
+The app is the whole pipeline, running in your browser tab. It fetches the data straight from the open sources, computes the PV of your panel, joins everything into hourly and 15-minute tables and gives you a zip. There is no Python, no notebook and no server of ours in between.
+
+1. Choose a place on the map or search for a town.
+2. See how good each source is there.
+3. Set the period and your panel.
+4. Download.
+
+| You get | Where | What you need |
+|---|---|---|
+| Weather and its day-ahead forecast, hourly | the whole world | nothing |
+| Day-ahead prices with the exchange rate and holidays | 15 European price zones with an open licence | nothing |
+| PV of your panel, every 15 minutes | Europe, Africa, Asia and Australia | a free CAMS key. The app shows how to get it, and the key goes only from your browser to CAMS |
+| All of it in one zip, like the [dataset of Gliwice](data/gliwice) in this repository | where PV is available, with prices in the 15 zones | the CAMS key |
+
+A whole dataset of one place takes about 12 minutes, and longer when CAMS has a queue. Keep the tab open until it ends. Open-Meteo, the source of the weather, is free for non-commercial use.
+
+Every source is graded for your place, so you know what to trust before you download.
 
 | Where prices are available | How well synthetic forecasts work nearby |
 |---|---|
@@ -20,7 +32,7 @@ Every download shows the progress of each source, and the next ones wait in a qu
 
 <img src="figures/app_jobs.webp" width="375" alt="Two jobs of the app, one running with the progress of each source and one in the queue">
 
-The code and the details are in [`app`](app/README.md).
+The app is for getting the data. The notebooks in [`reproduce`](reproduce/README.md) are for changing how it is made, and they make the PV forecasts, which the app does not. The code of the app and the details are in [`app`](app/README.md).
 
 ## About the dataset
 
@@ -32,7 +44,7 @@ Shorter time steps lower the cost of a home with PV and a battery ([Elkazaz et a
 
 ## Ready made data
 
-You can fetch ready made artifacts from [`data`](data) folder. It is made for the configuration below.
+The [`data`](data) folder holds the dataset of Gliwice, an example of what the app makes, with the PV forecasts added. It is made for the configuration below. For any other place or panel, use [the app](https://kriskros341.github.io/open-home-energy-data/).
 
 | Setting | Gliwice, Poland | Where to change it |
 |---|---|---|
@@ -45,7 +57,9 @@ You can fetch ready made artifacts from [`data`](data) folder. It is made for th
 
 ## How to run it yourself
 
-You can run this pipeline for your own problem by swapping constants in [`common`](common) and running the steps in the order given in [`reproduce`](reproduce/README.md).
+To get the data for your place, you do not need to run anything: use [the app](https://kriskros341.github.io/open-home-energy-data/).
+
+To change the models or make the PV forecasts, you can run this pipeline for your own problem by swapping constants in [`common`](common) and running the steps in the order given in [`reproduce`](reproduce/README.md).
 
 ## What is inside
 
