@@ -42,6 +42,7 @@ function JobCard({ job, now }: { job: Job; now: number }) {
       </header>
       {job.state === "queued" && <p>It starts after the job before it.</p>}
       {job.state !== "queued" && steps.length > 0 && <ul>{steps.map((step) => <StepRow key={step.id} step={step} now={now} over={!active} />)}</ul>}
+      {job.started > 0 && <p className="total">{active ? "Total time" : "It took"} <span className="time">{clock((active ? now : job.ended) - job.started)}</span></p>}
       {job.result && <p>{job.result.summary}</p>}
       {comparison && <p>
         Energy {Math.abs(comparison.energy).toFixed(1)} % {comparison.energy < 0 ? "lower" : "higher"} than in PVGIS 6

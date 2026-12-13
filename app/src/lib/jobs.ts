@@ -45,6 +45,8 @@ export interface Job extends Omit<JobPlan, "steps"> {
   state: "queued" | "running" | "done" | "failed" | "stopped";
   steps: Step[];
   error: string;
+  started: number; // ms, 0 before
+  ended: number;
   link?: LinkedError["link"];
   result?: Result;
 }
@@ -85,7 +87,7 @@ export class JobQueue {
   }
 
   stop(id: number) {
-    this.change(id, (job) => (isActive(job) ? { state: "stopped" } : {}));
+    this.change(id, (job) => (isActive(job) ? { state: "stopped", ended: Date.now() } : {}));
     this.controls.get(id)?.abort();
     this.startNext();
   }
@@ -95,7 +97,7 @@ export class JobQueue {
   }
 
   private fresh = (plan: JobPlan, id: number): Job => ({
-    kind: plan.kind, place: plan.place, period: plan.period, detail: plan.detail, same: plan.same, run: plan.run, id, state: "queued", error: "",
+    kind: plan.kind, place: plan.place, period: plan.period, detail: plan.detail, same: plan.same, run: plan.run, id, state: "queued", error: "", started: 0, ended: 0,
     steps: plan.steps.map(({ id: step, label, source, total, unit }) =>
       ({ id: step, label, source, total, unit, done: 0, state: "waiting", note: "", since: 0 })),
   });
@@ -119,7 +121,7 @@ export class JobQueue {
   private async start(job: Job) {
     const control = new AbortController();
     this.controls.set(job.id, control);
-    this.change(job.id, () => ({ state: "running" }));
+    this.change(job.id, () => ({ state: "running", started: Date.now() }));
     const report: Report = (step) => ({ note, problem, ...counts }) => {
       if (control.signal.aborted) return;
       this.change(job.id, ({ steps }) => ({ steps: steps.map((old) => {
@@ -133,13 +135,13 @@ export class JobQueue {
     try {
       const result = await job.run(report, control.signal);
       if (!control.signal.aborted) {
-        this.change(job.id, () => ({ state: "done", result }));
+        this.change(job.id, () => ({ state: "done", result, ended: Date.now() }));
         this.onDone(result);
       }
     } catch (error) {
       if (!control.signal.aborted) {
         this.change(job.id, ({ steps }) => ({
-          state: "failed", error: error instanceof Error ? error.message : "The download failed.",
+          state: "failed", ended: Date.now(), error: error instanceof Error ? error.message : "The download failed.",
           link: error instanceof LinkedError ? error.link : undefined,
           steps: steps.map((step) => (step.state === "active" ? { ...step, state: "problem", note: "" } : step)),
         }));

@@ -163,6 +163,7 @@ p.action { color: var(--blue-dark); font-weight: 550; }
 .job-buttons .secondary { min-height: 32px; }
 @keyframes pulse { 50% { opacity: 0.12; } }
 .step.problem .step-note { color: var(--problem); }
+.total { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .bar .now { animation: none; } }
 
 .dialog { width: min(540px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: 10px; color: var(--ink); box-shadow: 0 16px 48px #0005; }
