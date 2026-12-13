@@ -1,10 +1,12 @@
-import { IconDownload, IconKey, IconSettingsDown, IconX } from "@tabler/icons-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LinkedError, MAX_YEARS, type KeyState } from "./lib/cams";
+import { IconClock, IconDownload, IconKey, IconSettingsDown } from "@tabler/icons-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { MAX_YEARS, type KeyState } from "./lib/cams";
 import type { Country } from "./lib/countries";
 import { daysAgo, laterOf, longDate } from "./lib/dates";
-import { fileDates, PRICE_LICENCE, priceCsv, pvCsv, save, WEATHER_VARIABLES, weatherCsv, type Progress, type WeatherVariable } from "./lib/download";
-import { compareWithPvgis, PVGIS_FROM, PVGIS_TO, type Comparison } from "./lib/pvgis";
+import { WEATHER_VARIABLES, type WeatherVariable } from "./lib/download";
+import { isActive, queue, save, useJobs, type JobPlan, type Kind } from "./lib/jobs";
+import { pricePlan, pvPlan, samePv, weatherPlan } from "./lib/plans";
+import type { Comparison } from "./lib/pvgis";
 import type { Quality } from "./lib/quality";
 import { bestView } from "./lib/satellite";
 import { DAY_AHEAD_START, DEFAULT_PANEL, settingsZip, WEATHER_START, type Panel, type Period } from "./lib/settings";
@@ -12,8 +14,7 @@ import type { Terrain } from "./lib/terrain";
 import { isOpen, rateCurrency } from "./lib/zones";
 import type { Place } from "./PlaceBar";
 
-type Tab = "pv" | "weather" | "prices";
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: Kind; label: string }[] = [
   { id: "pv", label: "PV" }, { id: "weather", label: "Weather" }, { id: "prices", label: "Prices" }];
 
 interface Props {
@@ -55,7 +56,7 @@ function Check({ checked, onChange, disabled, children }: { checked: boolean; on
 }
 
 export function Form({ place, country, terrain, period, onPeriod, zones, zone, onZone, qualities, height, onHeight, onComparison, camsKey, keyState, onKey }: Props) {
-  const [tab, setTab] = useState<Tab>("pv");
+  const [tab, setTab] = useState<Kind>("pv");
   const [panel, setPanel] = useState(() =>
     Object.fromEntries(Object.entries(DEFAULT_PANEL).map(([k, v]) => [k, String(v)])) as Record<keyof Panel, string>);
   const [variables, setVariables] = useState<WeatherVariable[]>(WEATHER_VARIABLES.map((v) => v.column));
@@ -64,17 +65,14 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
   const [step, setStep] = useState<"hourly" | "quarterly">("quarterly");
   const [localCurrency, setLocalCurrency] = useState(true);
   const [calendar, setCalendar] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ text: string; error: boolean; link?: LinkedError["link"] } | null>(null);
-  const control = useRef<AbortController | null>(null);
+  const [status, setStatus] = useState("");
+  const jobs = useJobs();
 
   const years = Number(period.end.slice(0, 4)) - Number(period.start.slice(0, 4)) + 1;
 
-  useEffect(() => setStatus(null), [tab, place, period, zone, height]);
+  useEffect(() => setStatus(""), [tab, place, period, zone, height]);
   const priced = zones.some(isOpen);
 
-  // A comparison belongs to the PV that was downloaded, not to later changes in the form.
-  useEffect(() => onComparison(null), [panel, period, height, onComparison]);
   useEffect(() => {
     if (tab === "prices" && !priced) setTab("pv");
   }, [tab, priced]);
@@ -111,60 +109,32 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
 
   const fileName = (place.name ?? `${place.lat}_${place.lon}`).toLowerCase().replaceAll(/[^\p{L}\p{N}._-]+/gu, "-");
 
-  async function run(task: (progress: Progress, signal: AbortSignal) => Promise<string>) {
-    const { signal } = (control.current = new AbortController());
-    setBusy(true);
-    setStatus(null);
-    try {
-      setStatus({ text: await task((text) => setStatus({ text: `Downloading. ${text}`, error: false }), signal), error: false });
-    } catch (error) {
-      setStatus(signal.aborted ? { text: "Stopped.", error: false } : {
-        text: error instanceof Error ? error.message : "The download failed.", error: true,
-        link: error instanceof LinkedError ? error.link : undefined });
-    } finally {
-      setBusy(false);
-    }
+  const numbers = Object.fromEntries(Object.entries(panel).map(([k, v]) => [k, Number(v)])) as unknown as Panel;
+  const pv = { place: { lat: place.lat, lon: place.lon, elevation: height ?? terrain?.elevation ?? 0 }, height, period, panel: numbers };
+
+  // A comparison belongs to the PV that was downloaded, so it is shown only while the form asks for the same.
+  const same = samePv(pv);
+  const comparison = jobs.findLast((job) => job.kind === "pv" && job.same === same && job.result?.comparison)?.result?.comparison ?? null;
+  useEffect(() => onComparison(comparison), [comparison, onComparison]);
+
+  function downloadSettings() {
+    save(`${fileName}_settings.zip`, settingsZip({
+      name: place.name ?? `${place.lat}, ${place.lon}`, lat: place.lat, lon: place.lon,
+      elevation: height ?? terrain!.elevation, period, panel: numbers,
+    }), "application/zip");
+    setStatus("Saved. Unpack it in the main folder of the repository and run the PV pipeline."
+      + (height === null ? "" : " The pipeline uses your height only for the sun, and finds the height of the weather itself."));
   }
 
-  const numbers = Object.fromEntries(Object.entries(panel).map(([k, v]) => [k, Number(v)])) as unknown as Panel;
-
-  const downloadSettings = () => run(async () => {
-      save(`${fileName}_settings.zip`, settingsZip({
-        name: place.name ?? `${place.lat}, ${place.lon}`, lat: place.lat, lon: place.lon,
-        elevation: height ?? terrain!.elevation, period, panel: numbers,
-      }), "application/zip");
-      return "Saved. Unpack it in the main folder of the repository and run the PV pipeline."
-        + (height === null ? "" : " The pipeline uses your height only for the sun, and finds the height of the weather itself.");
-  });
-
-  const downloads: Record<Tab, () => Promise<void>> = {
-    pv: () => run(async (progress, signal) => {
-      const { csv, energy, empty, slots, light, watts } = await pvCsv({
-        key: camsKey!, place: { lat: place.lat, lon: place.lon, elevation: height ?? terrain!.elevation }, height, period, panel: numbers }, progress, signal);
-      if (empty === slots) throw new Error("CAMS has no sunlight for this place and period.");
-      save(`${fileName}_pv_${fileDates(period)}.csv`, csv, "text/csv");
-      const saved = `Saved, ${Math.round(energy).toLocaleString("en-GB")} kWh in the whole period${empty ? `, with ${empty} of ${slots} quarters empty` : ""}.`;
-      if (period.end < PVGIS_FROM || period.start > PVGIS_TO) return `${saved} PVGIS 6 has only 2014-2025, so there is nothing to compare with.`;
-      progress("Comparing with PVGIS 6");
-      const comparison = await compareWithPvgis(place, numbers, period, light, watts, signal).catch(() => undefined);
-      if (signal.aborted || comparison === undefined) return `${saved} PVGIS 6 did not answer, so the PV was not compared.`;
-      if (!comparison) return `${saved} PVGIS 6 has no data for this place.`;
-      onComparison(comparison);
-      return `${saved} It was compared with PVGIS 6, the result is under the map.`;
-    }),
-    weather: () => run(async (progress) => {
-      const csv = await weatherCsv({ lat: place.lat, lon: place.lon, height, period, variables, measured, forecast }, progress);
-      save(`${fileName}_weather_${fileDates(period)}.csv`, csv, "text/csv");
-      return "Saved. The time is the start of the hour, in UTC.";
-    }),
-    prices: () => run(async (progress) => {
-      const { csv, empty, slots } = await priceCsv({
-        country: country!.code, zone: zone!, period, step, localCurrency, calendar: calendar && hasHolidays }, progress);
-      if (empty === slots) throw new Error(`SMARD.de has no prices of ${zone} in this period.`);
-      save(`${fileName}_prices_${fileDates(period)}.csv`, csv, "text/csv");
-      return `Saved${empty ? `, with ${empty} of ${slots} slots empty` : ""}. The licence is ${PRICE_LICENCE}.`;
-    }),
-  };
+  function plan(): JobPlan {
+    const named = { name: place.name ?? `${place.lat}, ${place.lon}`, file: fileName };
+    if (tab === "pv") return pvPlan(named, pv);
+    if (tab === "weather") return weatherPlan(named, { lat: place.lat, lon: place.lon, height, period, variables, measured, forecast });
+    return pricePlan(named, { country: country!.code, zone: zone!, period, step, localCurrency, calendar: calendar && hasHolidays });
+  }
+  const ready = !problem && !needsKey;
+  const next = ready ? plan() : null;
+  const waiting = next !== null && jobs.some((job) => isActive(job) && job.kind === next.kind && job.same === next.same);
 
   const number = (key: keyof Panel) => (
     <label className="field" key={key}>
@@ -178,11 +148,11 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
   );
 
   return (
-    <form className="form" aria-label="Options" onSubmit={(e) => { e.preventDefault(); if (!problem && !busy && !needsKey) void downloads[tab](); }} noValidate>
+    <form className="form" aria-label="Options" onSubmit={(e) => { e.preventDefault(); if (next) queue.add(next); }} noValidate>
       <div className="tabs" role="tablist">
         {TABS.map(({ id, label }) => (
           <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="options"
-            disabled={busy || (id === "prices" && !priced)} title={id === "prices" && !priced ? "There are no prices for this place" : undefined} onClick={() => setTab(id)}>{label}</button>
+            disabled={id === "prices" && !priced} title={id === "prices" && !priced ? "There are no prices for this place" : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
       <div id="options" role="tabpanel" aria-labelledby={`tab-${tab}`} className="options">
@@ -268,16 +238,13 @@ export function Form({ place, country, terrain, period, onPeriod, zones, zone, o
             <IconKey size={18} aria-hidden />{keyState === "checking" ? "Checking your CAMS key" : "Add your key or get one"}
           </button>
         ) : (
-          <button type="submit" className="primary" disabled={busy || problem !== null}>
-            <IconDownload size={18} aria-hidden />{{ pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV" }[tab]}
+          <button type="submit" className="primary" disabled={waiting || problem !== null}>
+            {waiting ? <><IconClock size={18} aria-hidden />This is in the jobs</> : <><IconDownload size={18} aria-hidden />{{ pv: "Download PV CSV", weather: "Download weather CSV", prices: "Download prices CSV" }[tab]}</>}
           </button>
         )}
-        {tab === "pv" && (busy
-          ? <button type="button" className="secondary" onClick={() => control.current?.abort()}><IconX size={18} aria-hidden />Stop</button>
-          : <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={() => void downloadSettings()}><IconSettingsDown size={18} aria-hidden />Settings for the pipeline</button>)}
-        {status && <p className={status.error ? "problem" : "done"} role="status">
-          {status.text} {status.link && <a href={status.link.href} target="_blank" rel="noreferrer">{status.link.text}</a>}
-        </p>}
+        {tab === "pv" && <button type="button" className="secondary" disabled={problem !== null && problem !== tooLong} onClick={downloadSettings}>
+          <IconSettingsDown size={18} aria-hidden />Settings for the pipeline</button>}
+        {status && <p role="status">{status}</p>}
       </div>
     </form>
   );

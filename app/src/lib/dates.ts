@@ -10,5 +10,7 @@ export const laterOf = (a: string, b: string) => (a > b ? a : b);
 
 export const earlierOf = (a: string, b: string) => (a < b ? a : b);
 
-export const longDate = (day: string) =>
-  new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const inWords = (month: "long" | "short") => (day: string) =>
+  new Date(day).toLocaleDateString("en-GB", { day: "numeric", month, year: "numeric", timeZone: "UTC" });
+export const longDate = inWords("long");
+export const shortDate = inWords("short");

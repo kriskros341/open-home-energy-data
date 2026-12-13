@@ -1,4 +1,5 @@
 import { earlierOf, laterOf } from "./dates";
+import type { StepReport } from "./jobs";
 import type { Period } from "./settings";
 
 /**
@@ -16,6 +17,8 @@ export const ADS_TERMS = `${ADS}/datasets/${DATASET}?tab=download`;
 export const MAX_YEARS = 7;
 
 const POLL = 4000; // ms
+const PAUSE = 30_000; // ms, before a refused request is sent again
+const TRIES = 20;
 
 export class LinkedError extends Error {
   constructor(message: string, readonly link: { href: string; text: string }) {
@@ -61,8 +64,8 @@ async function ask(url: string, key: string, signal: AbortSignal, body?: object)
   throw new Error(`CAMS refused the request (${answer.status}). ${String(json.detail ?? json.title ?? "").slice(0, 200)}`);
 }
 
-const wait = (signal: AbortSignal) => new Promise<void>((resolve, reject) => {
-  const timer = setTimeout(resolve, POLL);
+const wait = (signal: AbortSignal, time = POLL) => new Promise<void>((resolve, reject) => {
+  const timer = setTimeout(resolve, time);
   signal.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
 });
 
@@ -96,19 +99,35 @@ export function readCams(text: string): Irradiance {
 /** Kept until the page is closed, so that another tilt does not wait in the queue again. */
 const downloaded = new Map<string, Irradiance>();
 
-async function year(key: string, lat: number, lon: number, height: number | null, from: string, to: string, signal: AbortSignal): Promise<Irradiance> {
+async function year(key: string, lat: number, lon: number, height: number | null, from: string, to: string, report: StepReport, signal: AbortSignal): Promise<Irradiance> {
   const name = [lat, lon, height, from, to].join();
   const known = downloaded.get(name);
   if (known) return known;
+  for (let attempt = 1; ; attempt++) {
+    const job = await finished(key, lat, lon, height, from, to, report, signal);
+    if (job.status === "successful") {
+      const data = await result(job.url, key, from.slice(0, 4), report, signal);
+      downloaded.set(name, data);
+      return data;
+    }
+    if (job.status !== "rejected") throw new Error(`CAMS could not prepare ${from} to ${to}.`);
+    if (attempt === TRIES) throw new Error("CAMS refused the request, because others with your key are still waiting. Try again later.");
+    report({ note: "CAMS is busy with another request of your key. Trying again soon" });
+    await wait(signal, PAUSE);
+  }
+}
+
+async function finished(key: string, lat: number, lon: number, height: number | null, from: string, to: string, report: StepReport, signal: AbortSignal): Promise<{ status: string; url: string }> {
+  const year = from.slice(0, 4);
   // The same request as in `reproduce/pv_pipeline_CAMS`.
   let job = await ask(`${API}/processes/${DATASET}/execution`, key, signal, { inputs: {
     sky_type: "observed_cloud", location: { latitude: lat, longitude: lon }, altitude: [String(height ?? -999)], // -999 lets CAMS find it
-   
     date: [`${from}/${to}`], time_step: "15minute", time_reference: "universal_time", data_format: "csv",
   } });
   const url = `${API}/jobs/${job.jobID}`;
   try {
     while (job.status === "accepted" || job.status === "running") {
+      report({ note: job.status === "accepted" ? `${year} is waiting in the queue of CAMS` : `CAMS is preparing ${year}` });
       await wait(signal);
       job = await ask(url, key, signal);
     }
@@ -116,11 +135,11 @@ async function year(key: string, lat: number, lon: number, height: number | null
     if (signal.aborted) void fetch(url, { method: "DELETE", headers: { "PRIVATE-TOKEN": key } }).catch(() => {});
     throw error;
   }
-  if (job.status !== "successful") {
-    throw new Error(job.status === "rejected"
-      ? "CAMS refused the request, because others with your key are still waiting. Try again in a few minutes."
-      : `CAMS could not prepare ${from} to ${to}.`);
-  }
+  return { status: job.status, url };
+}
+
+async function result(url: string, key: string, year: string, report: StepReport, signal: AbortSignal): Promise<Irradiance> {
+  report({ note: `Downloading ${year}` });
   const file = new URL((await ask(`${url}/results`, key, signal)).asset.value.href);
   // The finished file is public and needs no key. Its server answers only the pages of some domains,
   // github.io among them, so elsewhere it goes through `vite.config.ts`.
@@ -130,20 +149,19 @@ async function year(key: string, lat: number, lon: number, height: number | null
       throw new Error("The file from CAMS could not be downloaded. Check your connection and try again.");
     });
   if (!answer.ok) throw new Error(`The file from CAMS could not be downloaded (${answer.status}).`);
-  const data = readCams(await answer.text());
-  downloaded.set(name, data);
-  return data;
+  return readCams(await answer.text());
 }
 
-export async function fetchIrradiance(key: string, lat: number, lon: number, height: number | null, period: Period, progress: (text: string) => void, signal: AbortSignal): Promise<Irradiance> {
+export async function fetchIrradiance(key: string, lat: number, lon: number, height: number | null, period: Period, report: StepReport, signal: AbortSignal): Promise<Irradiance> {
   const years: number[] = [];
   for (let y = Number(period.start.slice(0, 4)); y <= Number(period.end.slice(0, 4)); y++) years.push(y);
   const parts: Irradiance[] = [];
   // CAMS refuses several requests at once.
   for (const y of years) {
-    progress(`Sunlight from CAMS, ${parts.length} of ${years.length} years ready. A year takes a minute or more, and longer when there is a queue.`);
-    parts.push(await year(key, lat, lon, height, laterOf(period.start, `${y}-01-01`), earlierOf(period.end, `${y}-12-31`), signal));
+    report({ done: parts.length, total: years.length, note: `Asking CAMS for ${y}` });
+    parts.push(await year(key, lat, lon, height, laterOf(period.start, `${y}-01-01`), earlierOf(period.end, `${y}-12-31`), report, signal));
   }
+  report({ done: parts.length });
   return {
     time: parts.flatMap((p) => p.time), ghi: parts.flatMap((p) => p.ghi),
     dni: parts.flatMap((p) => p.dni), dhi: parts.flatMap((p) => p.dhi),

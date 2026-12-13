@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Form } from "./Form";
+import { Jobs } from "./Jobs";
 import { KeyDialog } from "./KeyDialog";
 import { checkKey, storedKey, storeKey, type KeyState } from "./lib/cams";
 import { countryAt } from "./lib/countries";
@@ -65,7 +66,6 @@ export function App() {
     setTerrain(null);
     setTerrainFailed(false);
     setHeight(null);
-    setComparison(null);
     fetchTerrain(place.lat, place.lon, control.signal).then(setTerrain)
       .catch(() => control.signal.aborted || setTerrainFailed(true));
     return () => control.abort();
@@ -88,10 +88,13 @@ export function App() {
           <MapView place={place} onSelect={setPlace} />
           <SourceQuality qualities={qualities} onKey={openKey} />
         </div>
-        <Form place={place} country={country} terrain={terrain} period={period} onPeriod={setPeriod}
-          zones={zones} zone={zone} onZone={setZoneChoice} qualities={qualities}
-          height={height} onHeight={setHeight} onComparison={setComparison}
-          camsKey={keyState === "valid" ? camsKey : null} keyState={keyState} onKey={openKey} />
+        <div className="right">
+          <Form place={place} country={country} terrain={terrain} period={period} onPeriod={setPeriod}
+            zones={zones} zone={zone} onZone={setZoneChoice} qualities={qualities}
+            height={height} onHeight={setHeight} onComparison={setComparison}
+            camsKey={keyState === "valid" ? camsKey : null} keyState={keyState} onKey={openKey} />
+          <Jobs />
+        </div>
       </main>
       {keyOpen && <KeyDialog state={keyState} onSave={saveKey} onRemove={removeKey} onClose={closeKey} />}
       <footer className="foot">

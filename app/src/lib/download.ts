@@ -1,5 +1,6 @@
 import { fetchIrradiance } from "./cams";
 import { addDays, DAY, earlierOf, laterOf } from "./dates";
+import type { Report, StepReport } from "./jobs";
 import { pvPower } from "./pv";
 import { DAY_AHEAD_MODEL, DAY_AHEAD_START, WEATHER_MODEL, WEATHER_START, type Panel, type Period } from "./settings";
 import { clockOf, rateCurrency, smardSeries } from "./zones";
@@ -15,13 +16,19 @@ export const WEATHER_VARIABLES = [
 ] as const;
 
 export type WeatherVariable = (typeof WEATHER_VARIABLES)[number]["column"];
-export type Progress = (text: string) => void;
+
+/** Calendar years that the period touches when it is longer by `days`. */
+export function yearsIn(period: Period, days = 0): number[] {
+  const [first, last] = [period.start, addDays(period.end, days)].map((day) => Number(day.slice(0, 4)));
+  return Array.from({ length: Math.max(1, last - first + 1) }, (_, i) => first + i);
+}
 
 const HOUR = 3_600_000;
 const QUARTER = HOUR / 4;
 
-async function get(url: string, source: string): Promise<Response> {
-  const answer = await fetch(url).catch(() => null);
+async function get(url: string, source: string, signal: AbortSignal): Promise<Response> {
+  const answer = await fetch(url, { signal }).catch(() => null);
+  signal.throwIfAborted();
   if (!answer) throw new Error(`${source} did not answer. Check your connection and try again.`);
   if (answer.status === 429) {
     const wait = answer.headers.get("Retry-After");
@@ -37,10 +44,11 @@ const cell = (value: number | null | undefined) => (value == null ? "" : String(
 type Series = Map<number, number | null>;
 
 async function openMeteo(url: string, model: string, lat: number, lon: number, height: number | null, from: string, to: string,
-  names: string[], suffix: string, progress: Progress, what: string): Promise<Record<string, Series>> {
+  names: string[], suffix: string, report: StepReport, signal: AbortSignal): Promise<Record<string, Series>> {
   const series: Record<string, Series> = Object.fromEntries(names.map((name) => [name, new Map()]));
-  for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
-    progress(`${what}, ${year}`);
+  const years = yearsIn({ start: from, end: to });
+  for (const [done, year] of years.entries()) {
+    report({ done, total: years.length, note: `Downloading ${year}` });
     const query = new URLSearchParams({
       latitude: String(lat), longitude: String(lon), models: model,
       start_date: laterOf(from, `${year}-01-01`), end_date: earlierOf(to, `${year}-12-31`),
@@ -49,11 +57,12 @@ async function openMeteo(url: string, model: string, lat: number, lon: number, h
     // Without it Open-Meteo finds the height itself. It corrects the temperature to the height and
     // takes the grid cell with the closest one.
     if (height !== null) query.set("elevation", String(height));
-    const { hourly } = await (await get(`${url}?${query}`, "Open-Meteo")).json();
+    const { hourly } = await (await get(`${url}?${query}`, "Open-Meteo", signal)).json();
     hourly.time.forEach((time: string, i: number) => {
       for (const name of names) series[name].set(Date.parse(`${time}Z`), hourly[name + suffix][i]);
     });
   }
+  report({ done: years.length });
   return series;
 }
 
@@ -71,7 +80,7 @@ export interface WeatherRequest {
  * `time` is the start of the hour, in UTC. Open-Meteo stamps the mean radiation of an hour with its
  * end, so it is moved, as in `reproduce/scripts/main.py`.
  */
-export async function weatherCsv({ lat, lon, height, period, variables, measured, forecast }: WeatherRequest, progress: Progress): Promise<string> {
+export async function weatherCsv({ lat, lon, height, period, variables, measured, forecast }: WeatherRequest, report: Report, signal: AbortSignal): Promise<string> {
   const chosen = WEATHER_VARIABLES.filter((v) => variables.includes(v.column));
   const names = chosen.map((v) => v.api as string);
   const last = addDays(period.end, 1);
@@ -82,11 +91,11 @@ export async function weatherCsv({ lat, lon, height, period, variables, measured
   });
   if (measured) {
     add(await openMeteo("https://archive-api.open-meteo.com/v1/archive", WEATHER_MODEL, lat, lon, height,
-      laterOf(period.start, WEATHER_START), last, names, "", progress, "Weather"), "");
+      laterOf(period.start, WEATHER_START), last, names, "", report("weather"), signal), "");
   }
   if (forecast) {
     add(await openMeteo("https://previous-runs-api.open-meteo.com/v1/forecast", DAY_AHEAD_MODEL, lat, lon, height,
-      laterOf(period.start, DAY_AHEAD_START), last, names, "_previous_day1", progress, "Day-ahead forecast"), "_forecast");
+      laterOf(period.start, DAY_AHEAD_START), last, names, "_previous_day1", report("forecast"), signal), "_forecast");
   }
   const rows = [["time", ...columns.map((c) => c.name)].join()];
   for (let time = Date.parse(period.start); time < Date.parse(last); time += HOUR) {
@@ -104,22 +113,25 @@ export interface PvRequest {
 }
 
 /** `pv_kw` and `pv_kwh` as in `data/gliwice/quarterly/household_pv`, for the chosen peak power. */
-export async function pvCsv({ key, place, height, period, panel }: PvRequest, progress: Progress, signal: AbortSignal) {
-  const light = await fetchIrradiance(key, place.lat, place.lon, height, period, progress, signal);
-  // One day more, so that the last quarters are between two hours.
-  const era5 = await openMeteo("https://archive-api.open-meteo.com/v1/archive", "era5", place.lat, place.lon, height,
-    period.start, addDays(period.end, 1), ["temperature_2m", "wind_speed_10m"], "", progress, "Temperature and wind");
-  signal.throwIfAborted();
+export async function pvCsv({ key, place, height, period, panel }: PvRequest, report: Report, signal: AbortSignal) {
+  const [light, era5] = await Promise.all([
+    fetchIrradiance(key, place.lat, place.lon, height, period, report("sunlight"), signal),
+    // One day more, so that the last quarters are between two hours.
+    openMeteo("https://archive-api.open-meteo.com/v1/archive", "era5", place.lat, place.lon, height,
+      period.start, addDays(period.end, 1), ["temperature_2m", "wind_speed_10m"], "", report("air"), signal),
+  ]);
+  report("model")({ note: "Calculating" });
+  await new Promise((resolve) => setTimeout(resolve, 50)); // the calculation blocks the page, so the note has to be drawn first
   const met = { start: Date.parse(period.start), temperature: [] as number[], wind: [] as number[] };
   for (let time = met.start; time < Date.parse(period.end) + DAY + HOUR; time += HOUR) {
     met.temperature.push(era5.temperature_2m.get(time) ?? NaN);
     met.wind.push(era5.wind_speed_10m.get(time) ?? NaN);
   }
-  progress("Calculating the PV");
   const watts = pvPower(light, met, place, panel);
   const number = (value: number) => (Number.isNaN(value) ? "" : cell(value));
   const rows = ["time,pv_kw,pv_kwh,ghi,dni,dhi", ...light.time.map((time, i) =>
     [stamp(time), number(watts[i] / 1000), number(watts[i] / 4000), number(light.ghi[i]), number(light.dni[i]), number(light.dhi[i])].join())];
+  report("model")({ done: 1 });
   return {
     csv: `${rows.join("\n")}\n`, empty: watts.filter(Number.isNaN).length, slots: watts.length,
     energy: watts.reduce((sum, w) => sum + (w || 0), 0) / 4000, light, watts,
@@ -142,9 +154,9 @@ function localClock(timeZone: string) {
   };
 }
 
-async function exchangeRate(currency: string, period: Period): Promise<(day: string) => number> {
+async function exchangeRate(currency: string, period: Period, signal: AbortSignal): Promise<(day: string) => number> {
   const query = `startPeriod=${addDays(period.start, -14)}&endPeriod=${addDays(period.end, 1)}&format=csvdata&detail=dataonly`;
-  const text = await (await get(`https://data-api.ecb.europa.eu/service/data/EXR/D.${currency}.EUR.SP00.A?${query}`, "The European Central Bank")).text();
+  const text = await (await get(`https://data-api.ecb.europa.eu/service/data/EXR/D.${currency}.EUR.SP00.A?${query}`, "The European Central Bank", signal)).text();
   const [head, ...lines] = text.trim().split(/\r?\n/).map((line) => line.split(","));
   const [day, value] = [head.indexOf("TIME_PERIOD"), head.indexOf("OBS_VALUE")];
   const rates = lines.filter((line) => line[value]).map((line) => ({ day: line[day], rate: Number(line[value]) }));
@@ -159,11 +171,9 @@ async function exchangeRate(currency: string, period: Period): Promise<(day: str
   };
 }
 
-async function publicHolidays(country: string, period: Period): Promise<Set<string>> {
-  const years = [];
-  for (let year = Number(period.start.slice(0, 4)); year <= Number(addDays(period.end, 1).slice(0, 4)); year++) years.push(year);
-  const answers = await Promise.all(years.map(async (year) =>
-    (await get(`https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`, "Nager.Date")).json()));
+async function publicHolidays(country: string, period: Period, signal: AbortSignal): Promise<Set<string>> {
+  const answers = await Promise.all(yearsIn(period, 1).map(async (year) =>
+    (await get(`https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`, "Nager.Date", signal)).json()));
   // Holidays of single regions are left out.
   return new Set(answers.flat().filter((day) => day.global && day.types.includes("Public")).map((day) => day.date));
 }
@@ -173,18 +183,19 @@ export const PRICE_LICENCE = "CC BY 4.0, Bundesnetzagentur | SMARD.de";
 const AT_ONCE = 6;
 
 /** EUR/MWh by the start of the quarter. SMARD keeps every week in a file of its own. */
-async function smardPrices(series: number, period: Period, progress: Progress): Promise<Map<number, number | null>> {
-  const { timestamps } = await (await get(`${SMARD}/${series}/DE/index_quarterhour.json`, "SMARD.de")).json() as { timestamps: number[] };
+async function smardPrices(series: number, period: Period, report: StepReport, signal: AbortSignal): Promise<Map<number, number | null>> {
+  const { timestamps } = await (await get(`${SMARD}/${series}/DE/index_quarterhour.json`, "SMARD.de", signal)).json() as { timestamps: number[] };
   const [from, to] = [Date.parse(period.start), Date.parse(period.end) + DAY];
   // A week with a change of the clock has an hour more or less.
   const weeks = timestamps.filter((week) => week < to && week + 7 * DAY + HOUR > from);
   const prices = new Map<number, number | null>();
   for (let i = 0; i < weeks.length; i += AT_ONCE) {
-    progress(`Prices, ${i} of ${weeks.length} weeks`);
+    report({ done: i, total: weeks.length, note: "Downloading" });
     const files = await Promise.all(weeks.slice(i, i + AT_ONCE).map(async (week) =>
-      (await get(`${SMARD}/${series}/DE/${series}_DE_quarterhour_${week}.json`, "SMARD.de")).json() as Promise<{ series: [number, number | null][] }>));
+      (await get(`${SMARD}/${series}/DE/${series}_DE_quarterhour_${week}.json`, "SMARD.de", signal)).json() as Promise<{ series: [number, number | null][] }>));
     for (const file of files) for (const [time, price] of file.series) prices.set(time, price);
   }
+  report({ done: weeks.length, total: weeks.length });
   return prices;
 }
 
@@ -201,8 +212,19 @@ export interface PriceRequest {
  * Per kWh. A day uses the last exchange rate published before it, as in `reproduce/scripts/main.py`,
  * so that both prices are known the day before.
  */
-export async function priceCsv({ country, zone, period, step, localCurrency, calendar }: PriceRequest, progress: Progress) {
-  const published = await smardPrices(smardSeries(zone), period, progress);
+export async function priceCsv({ country, zone, period, step, localCurrency, calendar }: PriceRequest, report: Report, signal: AbortSignal) {
+  const currency = localCurrency ? rateCurrency(country) : null;
+  const ready = async <T>(step: string, work: Promise<T>) => {
+    report(step)({ note: "Downloading" });
+    const found = await work;
+    report(step)({ done: 1 });
+    return found;
+  };
+  const [published, rate, holidays] = await Promise.all([
+    smardPrices(smardSeries(zone), period, report("prices"), signal),
+    currency ? ready("rate", exchangeRate(currency, period, signal)) : null,
+    calendar ? ready("holidays", publicHolidays(country, period, signal)) : null,
+  ]);
   // Before October 2025 a price holds for the whole hour. A quarter missing later stays empty.
   const quarter = (time: number) => {
     const hour = Math.floor(time / HOUR) * HOUR;
@@ -210,11 +232,6 @@ export async function priceCsv({ country, zone, period, step, localCurrency, cal
     return published.get(whole ? hour : time);
   };
 
-  const currency = localCurrency ? rateCurrency(country) : null;
-  if (currency) progress("Exchange rate");
-  const rate = currency ? await exchangeRate(currency, period) : null;
-  if (calendar) progress("Public holidays");
-  const holidays = calendar ? await publicHolidays(country, period) : null;
   const local = localClock(clockOf(country));
 
   const header = ["time", "price_day_ahead_eur", ...(currency ? [`price_day_ahead_${currency.toLowerCase()}`] : []),
@@ -240,13 +257,3 @@ export async function priceCsv({ country, zone, period, step, localCurrency, cal
   }
   return { csv: `${rows.join("\n")}\n`, empty, slots: rows.length - 1 };
 }
-
-export function save(name: string, content: string | Uint8Array, type: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([content as BlobPart], { type }));
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-}
-
-export const fileDates = (period: Period) => `${period.start}_${period.end}`;

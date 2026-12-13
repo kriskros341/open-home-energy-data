@@ -17,6 +17,8 @@ It needs [Node.js](https://nodejs.org) 22.12 or newer.
 
 The columns have the same names and meaning as in [`data/gliwice`](../data/gliwice/README.md).
 
+Every download is a job with its own progress for each source. PV jobs run one after another, because CAMS takes one request at a time, and weather and prices do not wait for them. A job that failed or was stopped can be tried again, and the years that CAMS already gave are kept. Jobs end when the page is closed.
+
 *Settings for the pipeline* saves the files of [`common`](../common) with your place, period and panel. Unpack them in the main folder to run the [notebooks](../reproduce/README.md) for your place.
 
 ## Hosting it

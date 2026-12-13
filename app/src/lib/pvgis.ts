@@ -1,11 +1,12 @@
 import type { Irradiance } from "./cams";
 import { earlierOf, laterOf } from "./dates";
+import type { StepReport } from "./jobs";
 import type { Panel, Period } from "./settings";
 
 /** PVGIS 6, the public beta, with the settings of `reproduce/pv_pipeline_CAMS`. */
 const URL_PVGIS = "https://photovoltaic-geographic-information-system.ec.europa.eu/api/v6/power/broadband";
-export const PVGIS_FROM = "2014-01-01";
-export const PVGIS_TO = "2025-12-31";
+const PVGIS_FROM = "2014-01-01";
+const PVGIS_TO = "2025-12-31";
 const HOUR = 3_600_000;
 const FEWEST_DAYS = 14; // a correlation of fewer days says little
 
@@ -52,16 +53,24 @@ export function compare(light: Irradiance, watts: number[], reference: Map<numbe
   return { energy: 100 * (ours / theirs - 1), days: full.length >= FEWEST_DAYS ? correlation : null };
 }
 
-/** Null when PVGIS has no data for the place or the period. */
-export async function compareWithPvgis(place: { lat: number; lon: number }, panel: Panel, period: Period, light: Irradiance, watts: number[], signal: AbortSignal): Promise<Comparison | null> {
-  const [from, to] = [laterOf(period.start, PVGIS_FROM), earlierOf(period.end, PVGIS_TO)];
-  if (from > to) return null;
+/** The part of the period that PVGIS has, or null. */
+export function pvgisPeriod(period: Period): Period | null {
+  const part = { start: laterOf(period.start, PVGIS_FROM), end: earlierOf(period.end, PVGIS_TO) };
+  return part.start > part.end ? null : part;
+}
+
+/** `period` comes from `pvgisPeriod`. Null when PVGIS has no data for the place. */
+export async function compareWithPvgis(place: { lat: number; lon: number }, panel: Panel, period: Period, light: Irradiance, watts: number[], report: StepReport, signal: AbortSignal): Promise<Comparison | null> {
+  const { start: from, end: to } = period;
+  let done = 0;
   const reference = new Map<number, number>();
   for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) {
+    report({ done: done++, note: `Downloading ${y}` });
     const start = laterOf(from, `${y}-01-01`);
     const power = await year(place.lat, place.lon, panel, start, earlierOf(to, `${y}-12-31`), signal);
     power.forEach((p, i) => reference.set(Date.parse(start) + i * HOUR, p));
   }
+  report({ done });
   const result = compare(light, watts, reference);
   return result && { from, to, ...result };
 }
