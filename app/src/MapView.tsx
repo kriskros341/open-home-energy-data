@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconMapPinFilled, IconMinus, IconPlus, IconStack2 } from "@tabler/icons-react";
+import { IconMapPinFilled, IconMinus, IconPlus, IconStack2 } from "@tabler/icons-react";
 import { geoCircle } from "d3-geo";
 import type { Feature } from "geojson";
 import L from "leaflet";
@@ -88,16 +88,18 @@ function testedPlaces(overlay: "sunlight" | "weather"): L.LayerGroup {
       ? { good: pvAgrees(place.energy, place.days), label: signed(place.energy),
           text: `PV against PVGIS 6, 2024-2025<br>Energy ${signed(place.energy)}<br>Correlation of days ${place.days.toFixed(2)}` }
       : { good: forecastAgrees(place), label: signed(day),
-          text: `Error of the synthetic forecast against the real one<br>Sunlight of a day ${signed(day)}<br>Temperature ${signed(temperature)}` };
+          text: `Typical error of a day-ahead forecast (RMSE)<table><tr><th></th><th>real</th><th>synthetic</th><th></th></tr>`
+            + `<tr><td>Sunlight of a day, kWh/m²</td><td>${place.realDay.toFixed(2)}</td><td>${place.syntheticDay.toFixed(2)}</td><td>${signed(day)}</td></tr>`
+            + `<tr><td>Temperature, °C</td><td>${place.realTemperature.toFixed(2)}</td><td>${place.syntheticTemperature.toFixed(2)}</td><td>${signed(temperature)}</td></tr></table>` };
   };
   return L.layerGroup(cells(pv ? "energy" : "syntheticDay", pv).flatMap(({ place, ring }) => {
     const { good, label, text } = result(place);
-    const name = place.name === "gliwice" ? "Gliwice" : `${place.lat}, ${place.lon}`;
-    const area = L.polygon(ring, { color: BLUE, weight: 1.5, fillColor: good ? BLUE : ORANGE, fillOpacity: good ? 0.04 : 0.45, className: "tested" })
+    const name = /^[a-z]/.test(place.name) ? place.name[0].toUpperCase() + place.name.slice(1) : `${place.lat}, ${place.lon}`;
+    const area = L.polygon(ring, { color: BLUE, weight: 1.5, fillColor: good ? BLUE : ORANGE, fillOpacity: good ? 0.04 : 0.45, className: "area" })
       .bindTooltip(`<b>${name}</b><br>${text}${good ? "" : "<br><b>Outside our limits</b>"}`, { sticky: true });
     const number = L.marker([place.lat, place.lon], {
       interactive: false, keyboard: false,
-      icon: L.divIcon({ className: "tested-label", iconSize: [0, 0], html: `<span>${good ? "" : svg(<IconAlertTriangle size={13} />)}${label}</span>` }),
+      icon: L.divIcon({ className: "area-label", iconSize: [0, 0], html: `<span>${label}</span>` }),
     });
     return [area, number];
   }));
@@ -111,7 +113,7 @@ const cellAround = ({ lat, lon }: Place, km: number): L.LatLngBoundsLiteral => {
 
 const TestedLegend = ({ text }: { text: string }) => (
   <>
-    <li><i className="tested-key" />{text}, by the nearest tested place</li>
+    <li><i className="tested-key" /><span>{text}, at the nearest tested place</span></li>
     <li><i className="tested-key outside" />The same, outside our limits</li>
   </>
 );
@@ -219,7 +221,7 @@ export function MapView({ place, onSelect }: Props) {
           <ul className="legend">
             {LEGENDS[overlay].map(({ colour, text }) => <li key={text}><i style={{ background: colour }} />{text}</li>)}
             {overlay === "sunlight" && cells("energy", true).length > 0 && <TestedLegend text="Energy against PVGIS 6" />}
-            {overlay === "weather" && <TestedLegend text="Error of the synthetic forecast" />}
+            {overlay === "weather" && <TestedLegend text="How much larger the error of the synthetic forecast is than of the real one" />}
           </ul>
         )}
       </div>

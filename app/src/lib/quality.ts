@@ -99,7 +99,7 @@ const tested = (km: number) => (km < 5 ? "Tested here" : `Tested ${Math.round(km
 /** For example "2.6 % lower", or `same` when the difference rounds to zero. */
 const compared = (gap: number, below: string, above: string, same: string) => {
   const size = Math.abs(gap).toFixed(1);
-  return size === "0.0" ? same : `${size} % ${gap < 0 ? below : above}`;
+  return size === "0.0" ? same : `${size}\u00a0% ${gap < 0 ? below : above}`;
 };
 
 function forecast(site: Site): Quality {

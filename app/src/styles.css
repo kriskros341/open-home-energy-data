@@ -78,11 +78,14 @@ select:disabled { background: var(--ground); color: var(--muted); }
 .pin { filter: drop-shadow(0 2px 2px #0005); }
 .cell-label span { display: block; width: max-content; padding: 0 5px; background: #ffffffe0; color: var(--blue-dark); font-size: 12px; }
 .far .cell-label { display: none; }
-.tested-label span { display: flex; align-items: center; gap: 3px; width: max-content; transform: translate(-50%, -50%); padding: 0 4px; border-radius: 3px; background: #ffffffe0; color: #1f1f1f; font-size: 12px; font-variant-numeric: tabular-nums; }
-.world .tested-label { display: none; }
-.tested:focus { outline: none; } /* a click chooses a place, not the cell */
+.area:focus { outline: none; } /* a click chooses a place, not the area */
+.leaflet-tooltip table { border-spacing: 0; margin-top: 2px; }
+.leaflet-tooltip :is(th, td) { padding: 0 8px 0 0; text-align: left; font-variant-numeric: tabular-nums; }
+.leaflet-tooltip th { font-weight: 400; color: var(--muted); }
+.area-label span { display: block; width: max-content; transform: translate(-50%, -50%); padding: 0 4px; border-radius: 3px; background: #ffffffe0; color: #1f1f1f; font-size: 12px; font-variant-numeric: tabular-nums; }
+.world .area-label { display: none; }
 .map .leaflet-control-attribution, .map .leaflet-control-scale-line { font-size: 11px; }
-.legend { position: absolute; z-index: 1000; right: 10px; bottom: 26px; padding: 8px 12px; border-radius: 6px; background: #fffffff0; box-shadow: 0 1px 4px #0003; font-size: 0.87rem; }
+.legend { max-width: 340px; position: absolute; z-index: 1000; right: 10px; bottom: 26px; padding: 8px 12px; border-radius: 6px; background: #fffffff0; box-shadow: 0 1px 4px #0003; font-size: 0.87rem; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend i { width: 14px; height: 14px; border: 1px solid #0004; border-radius: 3px; opacity: 0.7; flex: none; }
 .legend .tested-key { border: 2px solid var(--blue); opacity: 1; }
