@@ -32,7 +32,7 @@ Every download shows the progress of each source, and the next ones wait in a qu
 
 <img src="figures/app_jobs.webp" width="375" alt="Two jobs of the app, one running with the progress of each source and one in the queue">
 
-The app is for getting the data. The notebooks in [`reproduce`](reproduce/README.md) are for changing how it is made, and they make the PV forecasts, which the app does not. The code of the app and the details are in [`app`](app/README.md).
+The app is for getting the data. The notebooks in [`reproduce`](reproduce/README.md) are for changing how it is made. The code of the app and the details are in [`app`](app/README.md).
 
 ## About the dataset
 
@@ -44,7 +44,7 @@ Shorter time steps lower the cost of a home with PV and a battery ([Elkazaz et a
 
 ## Ready made data
 
-The [`data`](data) folder holds the dataset of Gliwice, an example of what the app makes, with the PV forecasts added. It is made for the configuration below. For any other place or panel, use [the app](https://kriskros341.github.io/open-home-energy-data/).
+The [`data`](data) folder holds the dataset of Gliwice, an example of what the app makes. It is made for the configuration below. For any other place or panel, use [the app](https://kriskros341.github.io/open-home-energy-data/).
 
 | Setting | Gliwice, Poland | Where to change it |
 |---|---|---|
@@ -59,14 +59,13 @@ The [`data`](data) folder holds the dataset of Gliwice, an example of what the a
 
 To get the data for your place, you do not need to run anything: use [the app](https://kriskros341.github.io/open-home-energy-data/).
 
-To change the models or make the PV forecasts, you can run this pipeline for your own problem by swapping constants in [`common`](common) and running the steps in the order given in [`reproduce`](reproduce/README.md).
+To change the models, you can run this pipeline for your own problem by swapping constants in [`common`](common) and running the steps in the order given in [`reproduce`](reproduce/README.md).
 
 ## What is inside
 
 | Part | Resolution | Period | Source |
 |---|---|---|---|
 | PV generation of 1 kWp | 15 minutes | 2020 - November 2026 | CAMS2PV, our pipeline from CAMS irradiance and ERA5 weather |
-| PV day-ahead forecasts, four methods | 15 minutes and hourly | November 2022 - November 2026 | [`reproduce/forecasters`](reproduce/forecasters/README.md) |
 | Weather | hourly | 2017 - November 2026 | ECMWF through Open-Meteo |
 | Weather day-ahead forecast | hourly | 2017 - November 2026, real from 7 March 2024 and synthetic before | ECMWF through Open-Meteo |
 | Day-ahead electricity price, EUR and PLN | hourly, 15 minutes from October 2025 | 2020 - November 2026 | SMARD through Energy-Charts, with negative prices |
@@ -170,7 +169,7 @@ Details are in [`analysis/weather_day_ahead`](analysis/weather_day_ahead/weather
 
 ### PV forecasts
 
-Repository includes comparison of various forecasters including neural networks and random forest, modelling both PV calculated from satellite images and real readings. it can be found here: [forecasters of the dataset](reproduce/forecasters/README.md), [test on real roofs](analysis/PV_measured/PV_measured.ipynb).
+The dataset holds no PV forecasts, because each user makes their own. The forecasters of the household paper that uses this data, and their comparison on real roofs, are in the FES-FD repository, in `shared/forecaster/pv`. CAMS2PV itself is compared with real roofs in [`analysis/PV_measured`](analysis/PV_measured/PV_measured.ipynb).
 
 ### Day-ahead price against RCE
 
@@ -202,7 +201,6 @@ Everything comes from sources that are updated regularly, so the dataset can be 
 | Day-ahead prices | yes | published in the early afternoon for the next day |
 | EUR to PLN rate | yes | working days only, the last rate is used on the other days |
 | Calendar, holidays and G12w zones | yes | known in advance |
-| PV forecasts | yes | the forecasters are run on the new days |
 
 The published data ends on 29 November 2026. How to move the end is described in [`reproduce`](reproduce/README.md).
 

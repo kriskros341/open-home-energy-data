@@ -7,11 +7,11 @@ The dataset is built from the data below. If you use a part of it, please cite t
 | Weather and its day-ahead forecast | Open-Meteo [1], ECMWF [2] | CC BY 4.0 |
 | PV, irradiance | CAMS solar radiation time-series [3, 10] | CC BY 4.0 |
 | PV, temperature and wind | ERA5 [4, 5], downloaded through Open-Meteo [1] | CC BY 4.0 |
-| PV, checks | PVGIS [27] | reuse with the source named, as in the [notice of the European Commission](https://commission.europa.eu/legal-notice_en) |
-| Day-ahead prices | Bundesnetzagentur, SMARD.de [32], downloaded through Energy-Charts [33] | CC BY 4.0, saved with the download in [`licence.txt`](reproduce/day-ahead_energy-charts/licence.txt) |
+| PV, checks | PVGIS [22] | reuse with the source named, as in the [notice of the European Commission](https://commission.europa.eu/legal-notice_en) |
+| Day-ahead prices | Bundesnetzagentur, SMARD.de [27], downloaded through Energy-Charts [28] | CC BY 4.0, saved with the download in [`licence.txt`](reproduce/day-ahead_energy-charts/licence.txt) |
 | PV, measurements for the checks | 175 rooftop systems in Utrecht [6] | CC BY 4.0, not included here |
 | Polish public holidays | Nager.Date [7] | MIT |
-| EUR to PLN rate | European Central Bank [31] | [free reuse with the ECB named as the source](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) |
+| EUR to PLN rate | European Central Bank [26] | [free reuse with the ECB named as the source](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) |
 
 All of them were changed here. Irradiance became PV power, the errors of real forecasts became synthetic forecasts, and prices were converted to PLN per kWh.
 
@@ -76,32 +76,20 @@ Works marked "via Kenny and Fiedler" are cited through their paper, whose model 
 
 [21] U. Lall, A. Sharma, *A Nearest Neighbor Bootstrap For Resampling Hydrologic Time Series*, Water Resources Research 32 (1996) 679-693, [doi:10.1029/95WR02966](https://doi.org/10.1029/95WR02966).
 
-### PV forecasters
-
-[22] M. Nakıp, C. Güzeliş, O. Yıldız, *Recurrent Trend Predictive Neural Network for Multi-Sensor Fire Detection*, IEEE Access 9 (2021) 84204-84216, [doi:10.1109/ACCESS.2021.3087736](https://doi.org/10.1109/ACCESS.2021.3087736).
-
-[23] M. Nakıp, O. Çopur, E. Biyik, C. Güzeliş, *Renewable energy management in smart home environment via forecast embedded scheduling based on Recurrent Trend Predictive Neural Network*, Applied Energy 340 (2023) 121014, [doi:10.1016/j.apenergy.2023.121014](https://doi.org/10.1016/j.apenergy.2023.121014).
-
-[24] S. Hochreiter, J. Schmidhuber, *Long Short-Term Memory*, Neural Computation 9 (1997) 1735-1780, [doi:10.1162/neco.1997.9.8.1735](https://doi.org/10.1162/neco.1997.9.8.1735).
-
-[25] L. Breiman, *Random Forests*, Machine Learning 45 (2001) 5-32, [doi:10.1023/A:1010933404324](https://doi.org/10.1023/A:1010933404324).
-
-[26] D. P. Kingma, J. Ba, *Adam: A Method for Stochastic Optimization*, arXiv (2014), [doi:10.48550/arXiv.1412.6980](https://doi.org/10.48550/arXiv.1412.6980).
-
 ### PVGIS and other irradiance data
 
-[27] European Commission, Joint Research Centre, [*Photovoltaic Geographical Information System (PVGIS)*](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en), version 5.3, and the public beta of [version 6](https://code.europa.eu/pvgis/pvgis), downloaded in December 2026.
+[22] European Commission, Joint Research Centre, [*Photovoltaic Geographical Information System (PVGIS)*](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en), version 5.3, and the public beta of [version 6](https://code.europa.eu/pvgis/pvgis), downloaded in December 2026.
 
-[28] U. Pfeifroth et al., *Surface Radiation Data Set - Heliosat (SARAH) - Edition 3*, CM SAF (2023), [doi:10.5676/EUM_SAF_CM/SARAH/V003](https://doi.org/10.5676/EUM_SAF_CM/SARAH/V003). *Irradiance behind PVGIS 5.3 and 6.*
+[23] U. Pfeifroth et al., *Surface Radiation Data Set - Heliosat (SARAH) - Edition 3*, CM SAF (2023), [doi:10.5676/EUM_SAF_CM/SARAH/V003](https://doi.org/10.5676/EUM_SAF_CM/SARAH/V003). *Irradiance behind PVGIS 5.3 and 6.*
 
-[29] U. Pfeifroth et al., *Surface Radiation Data Set - Heliosat (SARAH) - Edition 2*, CM SAF (2017), [doi:10.5676/EUM_SAF_CM/SARAH/V002](https://doi.org/10.5676/EUM_SAF_CM/SARAH/V002), via Kenny and Fiedler [8]. *Not used, the PV pipeline explains why.*
+[24] U. Pfeifroth et al., *Surface Radiation Data Set - Heliosat (SARAH) - Edition 2*, CM SAF (2017), [doi:10.5676/EUM_SAF_CM/SARAH/V002](https://doi.org/10.5676/EUM_SAF_CM/SARAH/V002), via Kenny and Fiedler [8]. *Not used, the PV pipeline explains why.*
 
-[30] C. W. Frank et al., *Bias correction of a novel European reanalysis data set for solar energy applications*, Solar Energy 164 (2018) 12-24, [doi:10.1016/j.solener.2018.02.012](https://doi.org/10.1016/j.solener.2018.02.012), via Kenny and Fiedler [8]. *COSMO-REA6pp, not used, the PV pipeline explains why.*
+[25] C. W. Frank et al., *Bias correction of a novel European reanalysis data set for solar energy applications*, Solar Energy 164 (2018) 12-24, [doi:10.1016/j.solener.2018.02.012](https://doi.org/10.1016/j.solener.2018.02.012), via Kenny and Fiedler [8]. *COSMO-REA6pp, not used, the PV pipeline explains why.*
 
 ### Prices and exchange rate
 
-[31] European Central Bank, *Euro foreign exchange reference rates, Polish zloty*, series [EXR.D.PLN.EUR.SP00.A](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.PLN.EUR.SP00.A).
+[26] European Central Bank, *Euro foreign exchange reference rates, Polish zloty*, series [EXR.D.PLN.EUR.SP00.A](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.PLN.EUR.SP00.A).
 
-[32] Bundesnetzagentur, [*SMARD.de, electricity market data*](https://www.smard.de/en), accessed 12 December 2026.
+[27] Bundesnetzagentur, [*SMARD.de, electricity market data*](https://www.smard.de/en), accessed 12 December 2026.
 
-[33] Fraunhofer ISE, [*Energy-Charts*](https://www.energy-charts.info/), day-ahead prices of the Polish bidding zone, accessed 12 December 2026.
+[28] Fraunhofer ISE, [*Energy-Charts*](https://www.energy-charts.info/), day-ahead prices of the Polish bidding zone, accessed 12 December 2026.

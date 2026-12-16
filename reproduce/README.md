@@ -9,11 +9,10 @@
 | [`eur-pln_ecb`](eur-pln_ecb/eur_pln_ecb.ipynb) | EUR to PLN rate of the European Central Bank |
 | [`day-ahead_energy-charts`](day-ahead_energy-charts/day_ahead_prices.ipynb) | day-ahead electricity prices for Poland |
 | [`scripts`](scripts/main.py) | joins weather, PV, prices and calendar into the two main tables |
-| [`forecasters`](forecasters) | PV forecasts by rTPNN, LSTM, random forest and day offset |
 
 ## Environment
 
-One environment in the main folder of the dataset runs every notebook. Create it there with `uv sync` and use it in the Jupyter environment of your choice. The forecasters need their own, because they use PyTorch.
+One environment in the main folder of the dataset runs every notebook. Create it there with `uv sync` and use it in the Jupyter environment of your choice.
 
 ## Order
 
@@ -27,4 +26,3 @@ To extend the dataset, move `END` in [`common/period.py`](../common/period.py) f
    ```bash
    ../.venv/bin/python scripts/main.py
    ```
-5. Run the [forecasters](forecasters/README.md).

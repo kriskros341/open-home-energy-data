@@ -1,6 +1,6 @@
 """
-Tables of measured PV, the PV of CAMS2PV and the PV of PVGIS 6 for rooftop systems in Utrecht, read by `forecast.py` and the
-notebook. They go to `analysis/raw/utrecht`, next to the downloads, and are not published.
+Tables of measured PV, the PV of CAMS2PV and the PV of PVGIS 6 for rooftop systems in Utrecht, read by the
+notebook and by the comparison of the forecasters in FES-FD (`shared/forecaster/pv/utrecht.py`). They go to `analysis/raw/utrecht`, next to the downloads, and are not published.
 
 Measured power: L. Visser et al., https://doi.org/10.5281/zenodo.10953360, CC BY 4.0. Download
 `metadata.csv` and `filtered_pv_power_measurements_ac.csv` to the same folder first.

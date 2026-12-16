@@ -11,7 +11,7 @@ It needs [Node.js](https://nodejs.org) 22.12 or newer.
 
 | Tab | What you get |
 |---|---|
-| All | the whole dataset of your place in one zip, with the hourly and the 15-minute table of [`data/gliwice`](../data/gliwice/README.md). Days before 7 March 2024 get synthetic weather forecasts. PV forecasts are not included, the [notebooks](../reproduce/forecasters/README.md) make them |
+| All | the whole dataset of your place in one zip, with the hourly and the 15-minute table of [`data/gliwice`](../data/gliwice/README.md). Days before 7 March 2024 get synthetic weather forecasts. PV forecasts are not included, each user of the data makes their own |
 | PV | CAMS2PV for your panel every 15 minutes, as CSV. It needs your own free key to CAMS, and the app explains how to get it |
 | Weather | hourly weather and real day-ahead forecasts, as CSV |
 | Prices | day-ahead prices with the exchange rate and holidays, as CSV |
