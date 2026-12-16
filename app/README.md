@@ -41,6 +41,14 @@ On your own computer the same is done by `CAMS_KEY=... node scripts/dataset.mjs 
 
 The key stays in your browser. It is sent only to the Atmosphere Data Store, which gave it to you, and never to the server of the app.
 
+The app can also be opened with the key in the address, for example from a bookmark:
+
+```
+https://kriskros341.github.io/open-home-energy-data/#cams_key=YOUR_KEY
+```
+
+Write `#` and not `?`, because a browser does not send the part after `#` to the server. The app keeps the key until the tab is closed and removes it from the address. Do not share such a link, because it holds your key.
+
 ## How the quality is graded
 
 | Source | Limited when |

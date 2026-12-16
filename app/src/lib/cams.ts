@@ -37,6 +37,27 @@ export function storeKey(key: string | null, remember: boolean) {
   if (key) (remember ? localStorage : sessionStorage).setItem(STORED, key);
 }
 
+/** The key in `#cams_key=...`, and what is left of the address without it. */
+export function splitKey(hash: string): { key: string | null; rest: string } {
+  const parts = new URLSearchParams(hash.replace(/^#/, ""));
+  const key = parts.get("cams_key")?.trim() || null;
+  parts.delete("cams_key");
+  return { key, rest: parts.size ? `#${parts}` : "" };
+}
+
+/**
+ * A browser never sends the part of the address after # to the server, unlike the part after ?, so the key
+ * still goes only to the Atmosphere Data Store. It is kept for this tab and taken out of the address, so
+ * that the address can be copied. A key remembered in the browser stays there.
+ */
+export function takeKeyFromAddress(): boolean {
+  if (!location.hash.includes("cams_key=")) return false;
+  const { key, rest } = splitKey(location.hash);
+  if (key) sessionStorage.setItem(STORED, key);
+  history.replaceState(null, "", location.pathname + location.search + rest);
+  return key !== null;
+}
+
 export async function checkKey(key: string): Promise<KeyState> {
   try {
     const answer = await fetch(`${API}/jobs?limit=1`, { headers: { "PRIVATE-TOKEN": key } });
