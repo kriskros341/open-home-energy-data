@@ -169,7 +169,7 @@ Details are in [`analysis/weather_day_ahead`](analysis/weather_day_ahead/weather
 
 ### PV forecasts
 
-The dataset holds no PV forecasts, because each user makes their own. The forecasters of the household paper that uses this data, and their comparison on real roofs, are in the FES-FD repository, in `shared/forecaster/pv`. CAMS2PV itself is compared with real roofs in [`analysis/PV_measured`](analysis/PV_measured/PV_measured.ipynb).
+The dataset holds no PV forecasts, because each user makes their own. The forecasters of the household paper that uses this data, and their comparison on real roofs, are in the repository of its method FES-FD, [forecast-embedded-feasible-scheduling](https://github.com/kriskros341/forecast-embedded-feasible-scheduling), in `shared/forecaster/pv`. CAMS2PV itself is compared with real roofs in [`analysis/PV_measured`](analysis/PV_measured/PV_measured.ipynb).
 
 ### Day-ahead price against RCE
 
