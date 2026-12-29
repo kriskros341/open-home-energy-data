@@ -9,7 +9,7 @@ authors:
     given-names: Mert
 version: 1.0.0
 date-released: "2026-12-12"
-license: CC-BY-4.0
+license: MIT
 keywords:
   - photovoltaics
   - weather forecast
